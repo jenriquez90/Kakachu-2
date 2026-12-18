@@ -57,8 +57,9 @@ export function slugify(name: string): string {
   return slug.length >= 3 ? slug : `${slug || 'map'}-map`.slice(0, 40);
 }
 
+/** Stored in map form (theme.sky, not draft.sky) because loadDraft reads it back with importLevel. */
 export function saveDraft(draft: Draft): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(toLevel(draft)));
 }
 
 export function loadDraft(): Draft {

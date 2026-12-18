@@ -41,7 +41,7 @@ export class TimelineView {
   /** World x at the left edge, and timeline px per world px. */
   viewX = 0;
   scale = 0.2;
-  private drag: { index: number; offset: number; moved: boolean } | null = null;
+  private drag: { index: number; offset: number; moved: boolean; original: Entity[] } | null = null;
   private pan: { startX: number; viewX: number } | null = null;
   private hoverX: number | null = null;
 
@@ -187,14 +187,16 @@ export class TimelineView {
     this.cb.onChange(next);
   }
 
-  private commitMove(index: number, x: number): void {
+  /** Returns false (and changes nothing) if the spot is taken by the same kind of item. */
+  private commitMove(index: number, x: number): boolean {
     const moved = { ...this.entities[index]!, x: this.clampX(this.snap(x)) } as Entity;
     const others = this.entities.filter((_, i) => i !== index);
-    if (others.some((e) => e.type === moved.type && e.x === moved.x)) return;
+    if (others.some((e) => e.type === moved.type && e.x === moved.x)) return false;
     const next = sortEntities([...others, moved]);
     this.selected = next.indexOf(moved);
     this.cb.onSelect(this.selected);
     this.cb.onChange(next);
+    return true;
   }
 
   private readonly onDown = (ev: PointerEvent): void => {
@@ -213,7 +215,12 @@ export class TimelineView {
     if (hit !== null) {
       this.selected = hit;
       this.cb.onSelect(hit);
-      this.drag = { index: hit, offset: this.toWorld(px) - this.entities[hit]!.x, moved: false };
+      this.drag = {
+        index: hit,
+        offset: this.toWorld(px) - this.entities[hit]!.x,
+        moved: false,
+        original: this.entities,
+      };
       this.render();
       return;
     }
@@ -249,9 +256,14 @@ export class TimelineView {
   };
 
   private readonly onUp = (): void => {
-    if (this.drag?.moved) this.commitMove(this.drag.index, this.entities[this.drag.index]!.x);
+    const drag = this.drag;
     this.drag = null;
     this.pan = null;
+    if (drag?.moved && !this.commitMove(drag.index, this.entities[drag.index]!.x)) {
+      // Refused (same item already there): drop the drag preview so the view matches the draft.
+      this.entities = drag.original;
+      this.render();
+    }
   };
 
   private readonly onWheel = (ev: WheelEvent): void => {

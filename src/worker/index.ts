@@ -11,7 +11,7 @@
  */
 import { LIMITS } from '../core/constants';
 import { parseCourse, type LevelIssue } from '../core/level';
-import type { Manifest } from '../core/manifest';
+import type { Manifest, ManifestEntry } from '../core/manifest';
 import { importPrivateKey, signLevel } from '../core/signing';
 import { solveCourse } from '../core/solver';
 
@@ -69,15 +69,24 @@ async function verifyTurnstile(env: Env, token: string, ip: string | null): Prom
   return outcome.success === true && (!outcome.action || outcome.action === TURNSTILE_ACTION);
 }
 
-async function publishedIds(request: Request, env: Env): Promise<Set<string>> {
+async function publishedLevels(request: Request, env: Env): Promise<Map<string, ManifestEntry>> {
   try {
     const res = await env.ASSETS.fetch(new Request(new URL('/levels/index.json', request.url)));
-    if (!res.ok) return new Set();
+    if (!res.ok) return new Map();
     const manifest = (await res.json()) as Manifest;
-    return new Set(manifest.levels.map((l) => l.id));
+    return new Map(manifest.levels.map((l) => [l.id, l]));
   } catch {
-    return new Set();
+    return new Map();
   }
+}
+
+/** A published community map may be re-submitted by its author (CI checks the PR author). */
+function isOwnCommunityMap(entry: ManifestEntry, author: string): boolean {
+  return (
+    !entry.official &&
+    typeof entry.author === 'string' &&
+    entry.author.toLowerCase() === author.toLowerCase()
+  );
 }
 
 export async function handleSubmission(request: Request, env: Env): Promise<Response> {
@@ -126,7 +135,8 @@ export async function handleSubmission(request: Request, env: Env): Promise<Resp
       { path: 'entities', message: `the jump at x ≈ ${solve.tightest?.x} is too precise` },
     ]);
   }
-  if ((await publishedIds(request, env)).has(level.id)) {
+  const existing = (await publishedLevels(request, env)).get(level.id);
+  if (existing && !isOwnCommunityMap(existing, level.author)) {
     return fail(409, `The id "${level.id}" is already taken. Pick another one.`, [
       { path: 'id', message: 'already used by a published map' },
     ]);
@@ -134,7 +144,7 @@ export async function handleSubmission(request: Request, env: Env): Promise<Resp
 
   const { key, kid } = await getSigningKey(env);
   const submission = await signLevel(level, key, kid);
-  return json({ submission });
+  return json({ submission, update: existing !== undefined });
 }
 
 export default {

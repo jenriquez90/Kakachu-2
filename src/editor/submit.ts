@@ -64,10 +64,16 @@ export class SubmissionError extends Error {
   }
 }
 
+export interface SignatureResult {
+  submission: Submission;
+  /** The id is already published by this author: the PR edits the existing file. */
+  update: boolean;
+}
+
 export async function requestSignature(
   level: CourseLevel,
   turnstileToken: string,
-): Promise<Submission> {
+): Promise<SignatureResult> {
   let res: Response;
   try {
     res = await fetch('/api/submission', {
@@ -80,6 +86,7 @@ export async function requestSignature(
   }
   const body = (await res.json().catch(() => ({}))) as {
     submission?: Submission;
+    update?: boolean;
     error?: string;
     issues?: LevelIssue[];
   };
@@ -89,7 +96,7 @@ export async function requestSignature(
       body.issues ?? [],
     );
   }
-  return body.submission;
+  return { submission: body.submission, update: body.update === true };
 }
 
 export interface GitHubHandoff {
@@ -110,4 +117,12 @@ export function githubNewFileUrl(
   return full.length <= MAX_PREFILL_URL
     ? { url: full, prefilled: true }
     : { url: base, prefilled: false };
+}
+
+/** GitHub's "edit file" page for updating an already published map (it can't be pre-filled). */
+export function githubEditFileUrl(repo: string, id: string, branch = 'main'): GitHubHandoff {
+  return {
+    url: `https://github.com/${repo}/edit/${branch}/levels/community/${id}.json`,
+    prefilled: false,
+  };
 }

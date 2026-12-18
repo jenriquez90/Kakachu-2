@@ -14,6 +14,8 @@ export class SoundBoard {
   private readonly buffers = new Map<SoundName, AudioBuffer>();
   private readonly playing = new Map<SoundName, AudioBufferSourceNode>();
   private gain: GainNode | null = null;
+  /** Suspended on purpose (game paused): unlock() must not resume it. */
+  private held = false;
   muted: boolean;
 
   constructor() {
@@ -31,10 +33,17 @@ export class SoundBoard {
   /** Call from a user gesture handler. Safe to call repeatedly. */
   unlock(): void {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx.state === 'suspended' && !this.held) void this.ctx.resume();
       return;
     }
-    this.ctx = new AudioContext();
+    // Callers unlock before handling the jump, so a missing or disabled Web Audio
+    // must leave the game silent, not throw.
+    if (typeof AudioContext === 'undefined') return;
+    try {
+      this.ctx = new AudioContext();
+    } catch {
+      return;
+    }
     this.gain = this.ctx.createGain();
     this.gain.gain.value = this.muted ? 0 : 1;
     this.gain.connect(this.ctx.destination);
@@ -76,8 +85,10 @@ export class SoundBoard {
     }
   }
 
+  /** Stops every sound and ends a pause hold, so the next unlock() can resume the context. */
   stopAll(): void {
     for (const name of [...this.playing.keys()]) this.stop(name);
+    this.held = false;
   }
 
   setMuted(muted: boolean): void {
@@ -87,10 +98,12 @@ export class SoundBoard {
   }
 
   suspend(): void {
+    this.held = true;
     if (this.ctx?.state === 'running') void this.ctx.suspend();
   }
 
   resume(): void {
+    this.held = false;
     if (this.ctx?.state === 'suspended') void this.ctx.resume();
   }
 }

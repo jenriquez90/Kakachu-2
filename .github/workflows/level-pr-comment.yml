@@ -36,9 +36,16 @@ jobs:
               String(v ?? '').replace(/[`<>\[\]()*_|#!\\@]/g, '').replace(/\s+/g, ' ').slice(0, max);
             const pr = Number(raw.pr);
             if (!Number.isInteger(pr) || pr <= 0) throw new Error('bad PR number in artifact');
-            // Make sure the artifact belongs to this run's PR.
+            // Make sure the artifact belongs to this run's PR. workflow_run.pull_requests is
+            // empty for fork PRs, and a PR can change the "Map check" workflow it runs, so
+            // also require that PR's current head to be the commit this run checked.
             const runPrs = (context.payload.workflow_run.pull_requests || []).map((p) => p.number);
             if (runPrs.length && !runPrs.includes(pr)) throw new Error('artifact PR does not match the run');
+            const { data: pull } = await github.rest.pulls.get({ ...context.repo, pull_number: pr });
+            if (pull.head.sha !== context.payload.workflow_run.head_sha) {
+              core.info(`PR #${pr} head is not the commit this run checked; not commenting.`);
+              return;
+            }
 
             const checks = Array.isArray(raw.checks) ? raw.checks.slice(0, 10) : [];
             const ok = raw.ok === true && checks.length > 0 && checks.every((c) => c.ok === true);

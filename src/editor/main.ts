@@ -1,6 +1,6 @@
 import { PLAYER_SIZE, PLAYER_X, TICKS_PER_SECOND } from '../core/constants';
 import { formatLevelJson } from '../core/format';
-import type { Entity, LevelIssue } from '../core/level';
+import { parseCourse, type Entity, type LevelIssue } from '../core/level';
 import { createSim, type SimState } from '../core/sim';
 import { loadImages, type Images } from '../game/assets';
 import { SoundBoard } from '../game/audio';
@@ -24,6 +24,7 @@ import {
 import {
   SubmissionError,
   TURNSTILE_SITE_KEY,
+  githubEditFileUrl,
   githubNewFileUrl,
   loadTurnstile,
   requestSignature,
@@ -283,6 +284,9 @@ function drawIdlePreview(): void {
 }
 
 function startSession(mode: 'test' | 'watch'): void {
+  // Flush the debounced analysis so the level played is the draft being fingerprinted.
+  window.clearTimeout(analyseTimer);
+  runAnalysis();
   const level = analysis.playable;
   if (!level) return;
   stopSession();
@@ -442,9 +446,13 @@ submitBtn.addEventListener('click', async () => {
   updateButtons();
   submitStatus.textContent = 'Checking your map…';
   try {
-    const submission = await requestSignature(level, turnstileToken);
-    const json = formatLevelJson({ $schema: SCHEMA_HINT, ...level, submission });
-    showHandoff(json);
+    const { submission, update } = await requestSignature(level, turnstileToken);
+    // Write the file exactly as CI reads it back (trimmed text, schema key order),
+    // so it passes the canonical-format check in tests/levels.test.ts.
+    const signed = parseCourse({ $schema: SCHEMA_HINT, ...level, submission });
+    if (!signed.ok) throw new SubmissionError('The signed map did not validate', signed.issues);
+    const json = formatLevelJson(signed.level);
+    showHandoff(json, update);
     submitStatus.textContent = 'Signed! Finish on GitHub.';
   } catch (e) {
     const err = e as SubmissionError;
@@ -459,24 +467,33 @@ submitBtn.addEventListener('click', async () => {
   }
 });
 
-function showHandoff(json: string): void {
-  const { url, prefilled } = githubNewFileUrl(GITHUB_REPO, draft.id, json);
+function showHandoff(json: string, update: boolean): void {
+  const { url, prefilled } = update
+    ? githubEditFileUrl(GITHUB_REPO, draft.id)
+    : githubNewFileUrl(GITHUB_REPO, draft.id, json);
   void navigator.clipboard?.writeText(json).catch(() => undefined);
   byId<HTMLTextAreaElement>('handoff-json').value = json;
   byId<HTMLAnchorElement>('handoff-open').href = url;
-  const steps = prefilled
+  const steps = update
     ? [
-        'Click "Open GitHub" (sign in if asked). GitHub makes a copy (fork) of the project for you.',
-        `The file levels/community/${draft.id}.json is already filled in. Don't edit it: that breaks the signature.`,
+        'This updates your published map. Your new version was copied to your clipboard (or use "Copy JSON").',
+        `Click "Open GitHub" (sign in if asked). Replace everything in levels/community/${draft.id}.json with it.`,
         'Click "Commit changes…" / "Propose changes", then "Create pull request".',
         'A maintainer will play your map and merge it. Once merged it is live within a minute.',
       ]
-    : [
-        'Your map is too big to pre-fill, so it was copied to your clipboard (or use "Copy JSON").',
-        `Click "Open GitHub" (sign in if asked). Paste into the empty file levels/community/${draft.id}.json.`,
-        'Click "Commit changes…" / "Propose changes", then "Create pull request".',
-        'A maintainer will play your map and merge it. Once merged it is live within a minute.',
-      ];
+    : prefilled
+      ? [
+          'Click "Open GitHub" (sign in if asked). GitHub makes a copy (fork) of the project for you.',
+          `The file levels/community/${draft.id}.json is already filled in. Don't edit it: that breaks the signature.`,
+          'Click "Commit changes…" / "Propose changes", then "Create pull request".',
+          'A maintainer will play your map and merge it. Once merged it is live within a minute.',
+        ]
+      : [
+          'Your map is too big to pre-fill, so it was copied to your clipboard (or use "Copy JSON").',
+          `Click "Open GitHub" (sign in if asked). Paste into the empty file levels/community/${draft.id}.json.`,
+          'Click "Commit changes…" / "Propose changes", then "Create pull request".',
+          'A maintainer will play your map and merge it. Once merged it is live within a minute.',
+        ];
   byId('handoff-steps').replaceChildren(...steps.map((s) => h('li', {}, s)));
   handoff.showModal();
 }

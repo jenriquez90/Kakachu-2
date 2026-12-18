@@ -20,7 +20,17 @@ beforeAll(async () => {
     SUBMISSION_LIMITER: { limit: async () => ({ success: allowed }) },
     ASSETS: {
       fetch: async () =>
-        new Response(JSON.stringify({ version: 1, build: 't', levels: [{ id: 'taken-map' }] })),
+        new Response(
+          JSON.stringify({
+            version: 1,
+            build: 't',
+            levels: [
+              { id: 'taken-map' },
+              { id: 'own-map', author: 'OctoCat', official: false },
+              { id: 'first-flush', author: 'octocat', official: true },
+            ],
+          }),
+        ),
     },
   };
 });
@@ -97,6 +107,21 @@ describe('POST /api/submission', () => {
       env,
     );
     expect(res.status).toBe(409);
+  });
+
+  it("lets the author re-submit their own published map, but not an official one's id", async () => {
+    captcha(true);
+    const own = await handleSubmission(
+      post({ level: { ...level, id: 'own-map' }, turnstileToken: 'tok' }),
+      env,
+    );
+    expect(own.status).toBe(200);
+    expect(((await own.json()) as { update: boolean }).update).toBe(true);
+    const official = await handleSubmission(
+      post({ level: { ...level, id: 'first-flush' }, turnstileToken: 'tok' }),
+      env,
+    );
+    expect(official.status).toBe(409);
   });
 
   it('refuses cross-site posts and other methods', async () => {
