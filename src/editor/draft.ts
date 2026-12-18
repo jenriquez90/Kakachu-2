@@ -1,4 +1,3 @@
-import { LIMITS } from '../core/constants';
 import { formatLevelJson } from '../core/format';
 import {
   GITHUB_HANDLE_PATTERN,
@@ -122,7 +121,9 @@ export function importLevel(json: unknown): Draft | null {
       rampPerSec: num(speed.rampPerSec, base.speed.rampPerSec),
     },
     sky: str(theme.sky, base.sky),
-    entities: sortEntities(entities).slice(0, LIMITS.maxEntities),
+    // Keep every entity: over the limit, the map check says so and the author
+    // picks what to remove, instead of the end of the map silently vanishing.
+    entities: sortEntities(entities),
   };
 }
 

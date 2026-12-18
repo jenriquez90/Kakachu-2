@@ -81,25 +81,25 @@ function prepare(level: CourseLevel): Prepared {
 
   level.entities.forEach((entity, index) => {
     const appear = timeline.appearTick(entity.x);
+    const isChili = entity.type === 'chili';
+    const marks = isChili ? chiliTouch : hit;
     for (let t = appear; t <= T; t++) {
       const pose = entityPose(entity, appear, timeline.distance[t]!, t);
       if (!nearPlayer(entity.type, pose.x)) {
         if (pose.x < 0) break; // already past the player
         continue;
       }
-      // Only phases whose hit points overlap the entity vertically can touch it.
-      const [eTop, eBottom] = entitySpan(entity.type, pose.y);
-      const canTouch = (j: number) => SPAN_BOTTOM[j]! >= eTop && SPAN_TOP[j]! <= eBottom;
-      if (entity.type === 'chili') {
+      if (isChili) {
         if (chiliAt[t] !== -1 && chiliAt[t] !== index) {
           throw new Error('two chilis in reach at once; the schema should have rejected this map');
         }
         chiliAt[t] = index;
-        for (let j = 0; j < PHASES; j++)
-          if (canTouch(j) && touches('chili', pose, j)) chiliTouch[t * PHASES + j] = 1;
-      } else {
-        for (let j = 0; j < PHASES; j++)
-          if (canTouch(j) && touches(entity.type, pose, j)) hit[t * PHASES + j] = 1;
+      }
+      // Only phases whose hit points overlap the entity vertically can touch it.
+      const [eTop, eBottom] = entitySpan(entity.type, pose.y);
+      for (let j = 0; j < PHASES; j++) {
+        if (SPAN_BOTTOM[j]! < eTop || SPAN_TOP[j]! > eBottom) continue;
+        if (touches(entity.type, pose, j)) marks[t * PHASES + j] = 1;
       }
     }
   });
@@ -150,18 +150,44 @@ function computeNeed(p: Prepared): Int16Array {
   const need = new Int16Array((T + 1) * 2 * PHASES).fill(INF);
   for (let c = 0; c < 2; c++) for (let j = 0; j < PHASES; j++) need[(T * 2 + c) * PHASES + j] = 0;
 
-  // Fast path: if every state at u can win with no invincibility and nothing can
-  // touch the player at u, every state at t can too (most ticks of a map).
+  // Shortcuts, each giving exactly what the full update below would:
+  // - nothing can touch the player at u and every state there wins with no
+  //   invincibility: so does every state at t (most ticks of a map);
+  // - no chili at u: nothing to take, so both chili halves of row t are the
+  //   same and one cheap pass over the phases fills them;
+  // - every state at t is lost: so is every earlier state, and those rows
+  //   already hold INF (an unbeatable map would otherwise cost a full pass).
   let nextRowZero = true;
   for (let t = T - 1; t >= 0; t--) {
     const u = t + 1;
-    if (nextRowZero && quiet[u]) {
-      need.fill(0, t * ROW, u * ROW);
+    const k = chiliAt[u]!;
+    let rowZero = true;
+    let rowLost = true;
+    if (k === -1) {
+      if (nextRowZero && quiet[u]) {
+        need.fill(0, t * ROW, u * ROW);
+        continue;
+      }
+      const from = u * ROW; // the c = 0 half of row u
+      const hits = u * PHASES;
+      const to = t * ROW;
+      for (let j = 0; j < PHASES; j++) {
+        // Least need over the moves from phase j (wait or jump on the ground), counting a hit as 1.
+        const nj = j === 0 ? 0 : j + 1 >= PHASES ? 0 : j + 1;
+        let r = Math.max(need[from + nj]!, hit[hits + nj]!);
+        if (j === 0) r = Math.min(r, Math.max(need[from + 1]!, hit[hits + 1]!));
+        const value = r === 0 ? 0 : r >= INVINCIBLE_TICKS ? INF : r + 1;
+        need[to + j] = value;
+        if (value !== 0) rowZero = false;
+        if (value !== INF) rowLost = false;
+      }
+      need.copyWithin(to + PHASES, to, to + PHASES);
+      if (rowLost) break;
+      nextRowZero = rowZero;
       continue;
     }
-    let rowZero = true;
-    const k = chiliAt[u]!;
-    const sameChili = k !== -1 && k === chiliAt[t];
+    // A chili is in reach at u.
+    const sameChili = k === chiliAt[t];
     for (let c = 0; c < 2; c++) {
       const cPrev = sameChili ? c : 0;
       for (let j = 0; j < PHASES; j++) {
@@ -169,7 +195,7 @@ function computeNeed(p: Prepared): Int16Array {
         const options = j === 0 ? 2 : 1;
         for (let a = 0; a < options; a++) {
           const nj = j === 0 ? a : j + 1 >= PHASES ? 0 : j + 1;
-          const collected = k !== -1 && cPrev === 0 && chiliTouch[u * PHASES + nj] === 1;
+          const collected = cPrev === 0 && chiliTouch[u * PHASES + nj] === 1;
           const nc = collected ? 1 : cPrev;
           const nn = need[(u * 2 + nc) * PHASES + nj]!;
           let req: number;
@@ -185,39 +211,56 @@ function computeNeed(p: Prepared): Int16Array {
         const value = best > INVINCIBLE_TICKS ? INF : best;
         need[(t * 2 + c) * PHASES + j] = value;
         if (value !== 0) rowZero = false;
+        if (value !== INF) rowLost = false;
       }
     }
+    if (rowLost) break;
     nextRowZero = rowZero;
   }
   return need;
 }
 
-/** Furthest tick reachable alive, keeping the most invincibility per state. */
+/**
+ * Furthest tick reachable alive, keeping the most invincibility per state.
+ * Runs on every unbeatable map, so it applies transition() inline and reuses
+ * two buffers instead of allocating per state and per tick.
+ */
 function furthestTick(p: Prepared): number {
+  const { T, hit, chiliAt, chiliTouch } = p;
   let cur = new Int16Array(2 * PHASES).fill(-1);
+  let next = new Int16Array(2 * PHASES);
   cur[0] = 0;
-  let last = 0;
-  for (let t = 0; t < p.T; t++) {
-    const next = new Int16Array(2 * PHASES).fill(-1);
+  for (let t = 0; t < T; t++) {
+    next.fill(-1);
+    const u = t + 1;
+    const k = chiliAt[u]!;
+    const sameChili = k !== -1 && k === chiliAt[t];
     let any = false;
     for (let c = 0; c < 2; c++) {
+      const cPrev = sameChili ? c : 0;
       for (let j = 0; j < PHASES; j++) {
         const inv = cur[c * PHASES + j]!;
         if (inv < 0) continue;
-        for (let a = 0; a < (j === 0 ? 2 : 1); a++) {
-          const n = transition(p, t, j, c, inv, a === 1);
-          if (n.dead) continue;
-          const idx = n.c * PHASES + n.j;
-          if (n.inv > next[idx]!) next[idx] = n.inv;
+        const options = j === 0 ? 2 : 1;
+        for (let a = 0; a < options; a++) {
+          const nj = j === 0 ? a : j + 1 >= PHASES ? 0 : j + 1;
+          let ninv = inv > 0 ? inv - 1 : 0;
+          let nc = cPrev;
+          if (k !== -1 && cPrev === 0 && chiliTouch[u * PHASES + nj] === 1) {
+            nc = 1;
+            ninv = INVINCIBLE_TICKS;
+          }
+          if (hit[u * PHASES + nj] === 1 && ninv === 0) continue; // dead
+          const idx = nc * PHASES + nj;
+          if (ninv > next[idx]!) next[idx] = ninv;
           any = true;
         }
       }
     }
-    if (!any) return last;
-    last = t + 1;
-    cur = next;
+    if (!any) return t;
+    [cur, next] = [next, cur];
   }
-  return p.T;
+  return T;
 }
 
 export function solveCourse(level: CourseLevel, minWindow = MIN_TIMING_WINDOW_TICKS): SolveResult {

@@ -76,8 +76,10 @@ export const LIMITS = {
   minLength: 1800,
   /**
    * The Worker solves every submitted map within the Workers Free plan's 10 ms CPU
-   * budget. Solve time grows with length (≈0.2 ms per 1,000 px at min speed), so
-   * this keeps the worst case near 5 ms. Re-measure before raising it.
+   * budget. Solve time grows with length and with how long something is within
+   * reach of the player: at min speed a 24,000 px map takes ≈1 ms empty and ≈6 ms
+   * packed with 150 chilis or plungers (warm, desktop CPU; the first solve in a
+   * fresh isolate is ~3× slower). Re-measure with a packed map before raising it.
    */
   maxLength: 24000,
   /** The original game's speed. Slower than ~150 px/s a paper can't be jumped at all. */

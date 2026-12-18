@@ -26,8 +26,12 @@ import { SPRITE_ATLAS } from './sprite-atlas';
 /** Draws a simulation state onto a 600×400 logical canvas, sharp on high-DPI screens. */
 export class Renderer {
   readonly ctx: CanvasRenderingContext2D;
-  /** Where the flies are heading: they trail Kakachu a little when he jumps. */
-  private flyY: number | null = null;
+  /**
+   * The flies trail Kakachu a little when he jumps. Eased once per game tick of
+   * one run (not per drawn frame), so the trail is the same at any refresh rate,
+   * holds still while paused and starts fresh for every new run or preview.
+   */
+  private flies: { state: SimState; tick: number; y: number } | null = null;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -121,13 +125,22 @@ export class Renderer {
     if (superOn) {
       const x = PLAYER_X - (SUPER_SIZE - PLAYER_SIZE) / 2;
       drawCharacter(ctx, this.sprites, 'superKakachu', frame, x, top + SUPER_Y_OFFSET);
-      this.flyY = null;
+      this.flies = null;
     } else {
       drawCharacter(ctx, this.sprites, 'kakachu', frame, PLAYER_X, top);
-      // The flies follow with a little lag, so they trail behind on a jump.
-      this.flyY = this.flyY === null ? top : this.flyY + (top - this.flyY) * 0.35;
-      drawFlies(ctx, this.sprites, PLAYER_X, this.flyY, state.tick);
+      drawFlies(ctx, this.sprites, PLAYER_X, this.flyTop(state, top), state.tick);
     }
+  }
+
+  /** Where the flies' Kakachu is: `top`, followed with a little lag on a jump. */
+  private flyTop(state: SimState, top: number): number {
+    const f = this.flies;
+    if (!f || f.state !== state || state.tick < f.tick) {
+      this.flies = { state, tick: state.tick, y: top };
+      return top;
+    }
+    for (; f.tick < state.tick; f.tick++) f.y += (top - f.y) * 0.35;
+    return f.y;
   }
 
   /** A chequered flag drawn where the player's centre crosses the finish. */
