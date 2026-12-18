@@ -1,7 +1,5 @@
-/** Every image and sound the game loads. File names must match public/assets exactly (case matters on the host). */
+/** Every image and sound the game loads (characters come from the sprite sheets in animation.ts). File names must match public/assets exactly (case matters on the host). */
 export const IMAGE_FILES = {
-  kakachu: 'Kakachu.png',
-  superKakachu: 'SuperKakachu.png',
   chili: 'ChiliMx.png',
   paper: 'Paper.png',
   plunger: 'Plunger.png',

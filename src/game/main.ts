@@ -1,3 +1,4 @@
+import { loadSprites, type Sprites } from './animation';
 import type { Level } from '../core/level';
 import type { ManifestEntry } from '../core/manifest';
 import type { SimState } from '../core/sim';
@@ -319,8 +320,9 @@ new ResizeObserver(() => {
 async function boot(): Promise<void> {
   updateMute();
   showOverlay(h('p', { class: 'overlay-note' }, 'Loading…'));
-  images = await loadImages();
-  renderer = new Renderer(canvas, images);
+  let sprites: Sprites;
+  [images, sprites] = await Promise.all([loadImages(), loadSprites()]);
+  renderer = new Renderer(canvas, images, sprites);
 
   const params = new URLSearchParams(location.search);
   const review = Number(params.get('review'));

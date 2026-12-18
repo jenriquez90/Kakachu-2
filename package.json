@@ -24,7 +24,8 @@
     "keys:generate": "tsx scripts/generate-signing-key.ts",
     "worker:dev": "npm run build && wrangler dev",
     "smoke": "tsx scripts/smoke-check.ts",
-    "levels:format": "tsx scripts/format-levels.ts"
+    "levels:format": "tsx scripts/format-levels.ts",
+    "sprites": "tsx scripts/generate-sprites.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

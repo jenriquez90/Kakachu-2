@@ -11,24 +11,32 @@ import {
 } from '../core/constants';
 import { playerTop } from '../core/collision';
 import type { ActiveEntity, SimState } from '../core/sim';
-import { Animator, blinkAmount } from './animation';
-import type { ImageName, Images } from './assets';
+import {
+  SHUT,
+  blinkFrame,
+  drawCharacter,
+  drawCloudLids,
+  drawFlies,
+  type CharacterName,
+  type Sprites,
+} from './animation';
+import type { Images } from './assets';
+import { SPRITE_ATLAS } from './sprite-atlas';
 
 /** Draws a simulation state onto a 600×400 logical canvas, sharp on high-DPI screens. */
 export class Renderer {
   readonly ctx: CanvasRenderingContext2D;
-  private readonly anim: Animator;
   /** Where the flies are heading: they trail Kakachu a little when he jumps. */
   private flyY: number | null = null;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
     private readonly images: Images,
+    private readonly sprites: Sprites,
   ) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
-    this.anim = new Animator(images);
     this.resize();
   }
 
@@ -54,7 +62,7 @@ export class Renderer {
     ctx.fillStyle = state.level.theme.sky;
     ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     const cloudsX = this.layer(images.clouds, d * PARALLAX.clouds.factor, PARALLAX.clouds.y);
-    this.anim.cloudLids(this.ctx, cloudsX, PARALLAX.clouds.y, state.tick);
+    drawCloudLids(ctx, this.sprites, cloudsX, PARALLAX.clouds.y, state.tick, WORLD_WIDTH);
     this.layer(images.mountains, d * PARALLAX.mountains.factor, PARALLAX.mountains.y);
     this.layer(images.ground, d * PARALLAX.ground.factor, PARALLAX.ground.y);
 
@@ -74,30 +82,31 @@ export class Renderer {
   }
 
   private entity(e: ActiveEntity, tick: number): void {
-    const { ctx, images } = this;
+    const { ctx, sprites } = this;
     if (e.collected) return;
-    const name: ImageName = e.def.type;
-    const img = images[name];
+    const name: CharacterName = e.def.type;
+    const { w, h } = SPRITE_ATLAS.characters[name];
     if (e.knockedAt >= 0 && e.knockPose) {
       // Knocked away by Super Kakachu: fly up and spin off.
       const dt = tick - e.knockedAt;
       const x = e.knockPose.x + dt * 3;
       const y = e.knockPose.y - dt * 7 + 0.12 * dt * dt;
       ctx.save();
-      ctx.translate(x + img.width / 2, y + img.height / 2);
+      ctx.translate(x + w / 2, y + h / 2);
       ctx.rotate(dt * 0.25);
       ctx.globalAlpha = Math.max(0, 1 - dt / 90);
       // Knocked out cold: eyes shut.
-      this.anim.sprite(ctx, name, -img.width / 2, -img.height / 2, 1);
+      drawCharacter(ctx, sprites, name, SHUT, -w / 2, -h / 2);
       ctx.restore();
       return;
     }
-    this.anim.sprite(
+    drawCharacter(
       ctx,
+      sprites,
       name,
+      blinkFrame(tick, e.def.x),
       Math.round(e.pose.x),
       Math.round(e.pose.y),
-      blinkAmount(tick, e.def.x),
     );
   }
 
@@ -108,16 +117,16 @@ export class Renderer {
     const superOn =
       state.invincible > 0 &&
       (state.invincible > 120 || Math.floor(state.invincible / 8) % 2 === 0);
-    const closed = blinkAmount(state.tick, 0);
+    const frame = blinkFrame(state.tick, 0);
     if (superOn) {
       const x = PLAYER_X - (SUPER_SIZE - PLAYER_SIZE) / 2;
-      this.anim.sprite(ctx, 'superKakachu', x, top + SUPER_Y_OFFSET, closed);
+      drawCharacter(ctx, this.sprites, 'superKakachu', frame, x, top + SUPER_Y_OFFSET);
       this.flyY = null;
     } else {
-      this.anim.sprite(ctx, 'kakachu', PLAYER_X, top, closed, this.anim.kakachuBody);
+      drawCharacter(ctx, this.sprites, 'kakachu', frame, PLAYER_X, top);
       // The flies follow with a little lag, so they trail behind on a jump.
       this.flyY = this.flyY === null ? top : this.flyY + (top - this.flyY) * 0.35;
-      this.anim.drawFlies(ctx, PLAYER_X, this.flyY, state.tick);
+      drawFlies(ctx, this.sprites, PLAYER_X, this.flyY, state.tick);
     }
   }
 

@@ -1,3 +1,4 @@
+import { loadSprites, type Sprites } from '../game/animation';
 import { PLAYER_SIZE, PLAYER_X, TICKS_PER_SECOND } from '../core/constants';
 import { formatLevelJson } from '../core/format';
 import { parseCourse, type Entity, type LevelIssue } from '../core/level';
@@ -558,8 +559,9 @@ window.addEventListener('keydown', (ev) => {
 /* ---------- Boot ---------- */
 
 async function boot(): Promise<void> {
-  images = await loadImages();
-  renderer = new Renderer(previewCanvas, images);
+  let sprites: Sprites;
+  [images, sprites] = await Promise.all([loadImages(), loadSprites()]);
+  renderer = new Renderer(previewCanvas, images, sprites);
   new ResizeObserver(() => {
     renderer.resize();
     if (session) renderer.draw(session.state);

@@ -58,6 +58,11 @@ Other scripts: `npm run levels` (validate maps, build the manifest),
 `npm run levels:format`, `npm run check:level-pr` (what CI runs on map PRs),
 `npm run smoke -- <url>` (post-deploy check).
 
+**Animation** is frame-based: each character has a sprite sheet in `public/assets/sprites/`
+(frames left to right: eyes open → shut), plus sheets for Kakachu's flies and the clouds' eyelids.
+`npm run sprites` regenerates them from the original art (needs `npx playwright install chromium`).
+To use hand-drawn frames, edit the PNGs directly, keeping each sheet's size and frame order.
+
 ## Maintainer setup (one time)
 
 1. **Cloudflare** (free plan): create an Account API token from the "Edit Cloudflare Workers"

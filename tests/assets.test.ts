@@ -14,7 +14,13 @@ describe('assets', () => {
   });
 
   it('every original asset is still used somewhere', () => {
-    const sources = ['index.html', 'editor.html', 'src/game/assets.ts', 'src/game/main.ts']
+    const sources = [
+      'index.html',
+      'editor.html',
+      'src/game/assets.ts',
+      'src/game/main.ts',
+      'scripts/sprites/bake.ts',
+    ]
       .map((f) => readFileSync(join(root, f), 'utf8'))
       .join('\n');
     for (const f of [...images, ...sounds]) expect(sources, f).toContain(f);
