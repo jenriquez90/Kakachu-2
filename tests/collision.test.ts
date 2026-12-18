@@ -83,3 +83,26 @@ describe('collision parity with the 2016 game', () => {
     expect(pointInPlunger(40, 70, 0, 0)).toBe(false);
   });
 });
+
+describe('solver pre-checks', () => {
+  it('never skip a real touch: a hit always lies inside both vertical spans', async () => {
+    const { playerHitSpan } = await import('../src/core/collision');
+    const { entitySpan, touches } = await import('../src/core/entities');
+    const types = ['paper', 'chili', 'plunger'] as const;
+    let hits = 0;
+    for (let x = 0; x < 140; x += 0.5) {
+      for (let y = 150; y < 360; y += 3) {
+        for (const type of types) {
+          const [eTop, eBottom] = entitySpan(type, y);
+          for (let j = 0; j < 60; j++) {
+            if (!touches(type, { x, y }, j)) continue;
+            hits++;
+            const [pTop, pBottom] = playerHitSpan(j);
+            expect(pBottom >= eTop && pTop <= eBottom).toBe(true);
+          }
+        }
+      }
+    }
+    expect(hits).toBeGreaterThan(1000);
+  });
+});

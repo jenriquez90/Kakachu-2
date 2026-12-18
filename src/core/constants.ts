@@ -74,12 +74,17 @@ export const DEFAULT_SPEED = 180;
 /** Course limits shared by the schema, editor and solver. */
 export const LIMITS = {
   minLength: 1800,
-  maxLength: 60000,
+  /**
+   * The Worker solves every submitted map within the Workers Free plan's 10 ms CPU
+   * budget. Solve time grows with length (≈0.2 ms per 1,000 px at min speed), so
+   * this keeps the worst case near 5 ms. Re-measure before raising it.
+   */
+  maxLength: 24000,
   /** The original game's speed. Slower than ~150 px/s a paper can't be jumped at all. */
   minSpeed: 180,
   maxSpeed: 600,
   maxRampPerSec: 30,
-  maxEntities: 300,
+  maxEntities: 150,
   /** The first obstacle must start off-screen to the right. */
   firstEntityX: WORLD_WIDTH,
   /** No entity in the last stretch before the finish flag. */

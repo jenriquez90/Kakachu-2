@@ -5,7 +5,8 @@ import {
   PLAYER_SIZE,
   PLAYER_X,
 } from './constants';
-import { Timeline, entityPose, nearPlayer, touches } from './entities';
+import { playerHitSpan } from './collision';
+import { Timeline, entityPose, entitySpan, nearPlayer, touches } from './entities';
 import type { CourseLevel } from './level';
 
 /**
@@ -30,6 +31,10 @@ import type { CourseLevel } from './level';
 
 const INF = 30000;
 const PHASES = JUMP_TICKS;
+/** Vertical span of the player's hit points for each jump phase. */
+const SPAN_TOP = new Float64Array(PHASES);
+const SPAN_BOTTOM = new Float64Array(PHASES);
+for (let j = 0; j < PHASES; j++) [SPAN_TOP[j], SPAN_BOTTOM[j]] = playerHitSpan(j);
 
 export interface TimingWindow {
   /** Tick the reference player jumps. */
@@ -63,6 +68,8 @@ interface Prepared {
   chiliAt: Int32Array;
   /** chiliTouch[t*PHASES + j] = 1 if that chili touches the player. */
   chiliTouch: Uint8Array;
+  /** quiet[t] = 1 if nothing (obstacle or chili) can touch the player at tick t. */
+  quiet: Uint8Array;
 }
 
 function prepare(level: CourseLevel): Prepared {
@@ -80,19 +87,30 @@ function prepare(level: CourseLevel): Prepared {
         if (pose.x < 0) break; // already past the player
         continue;
       }
+      // Only phases whose hit points overlap the entity vertically can touch it.
+      const [eTop, eBottom] = entitySpan(entity.type, pose.y);
+      const canTouch = (j: number) => SPAN_BOTTOM[j]! >= eTop && SPAN_TOP[j]! <= eBottom;
       if (entity.type === 'chili') {
         if (chiliAt[t] !== -1 && chiliAt[t] !== index) {
           throw new Error('two chilis in reach at once; the schema should have rejected this map');
         }
         chiliAt[t] = index;
         for (let j = 0; j < PHASES; j++)
-          if (touches('chili', pose, j)) chiliTouch[t * PHASES + j] = 1;
+          if (canTouch(j) && touches('chili', pose, j)) chiliTouch[t * PHASES + j] = 1;
       } else {
-        for (let j = 0; j < PHASES; j++) if (touches(entity.type, pose, j)) hit[t * PHASES + j] = 1;
+        for (let j = 0; j < PHASES; j++)
+          if (canTouch(j) && touches(entity.type, pose, j)) hit[t * PHASES + j] = 1;
       }
     }
   });
-  return { timeline, T, hit, chiliAt, chiliTouch };
+  const quiet = new Uint8Array(T + 1);
+  for (let t = 0; t <= T; t++) {
+    if (chiliAt[t] !== -1) continue;
+    let any = 0;
+    for (let j = 0; j < PHASES; j++) any |= hit[t * PHASES + j]!;
+    quiet[t] = any ? 0 : 1;
+  }
+  return { timeline, T, hit, chiliAt, chiliTouch, quiet };
 }
 
 interface Next {
@@ -127,12 +145,21 @@ function transition(
 
 /** need[(t*2 + c)*PHASES + j]: least invincibility that still wins from that state. */
 function computeNeed(p: Prepared): Int16Array {
-  const { T, hit, chiliAt, chiliTouch } = p;
+  const { T, hit, chiliAt, chiliTouch, quiet } = p;
+  const ROW = 2 * PHASES;
   const need = new Int16Array((T + 1) * 2 * PHASES).fill(INF);
   for (let c = 0; c < 2; c++) for (let j = 0; j < PHASES; j++) need[(T * 2 + c) * PHASES + j] = 0;
 
+  // Fast path: if every state at u can win with no invincibility and nothing can
+  // touch the player at u, every state at t can too (most ticks of a map).
+  let nextRowZero = true;
   for (let t = T - 1; t >= 0; t--) {
     const u = t + 1;
+    if (nextRowZero && quiet[u]) {
+      need.fill(0, t * ROW, u * ROW);
+      continue;
+    }
+    let rowZero = true;
     const k = chiliAt[u]!;
     const sameChili = k !== -1 && k === chiliAt[t];
     for (let c = 0; c < 2; c++) {
@@ -155,9 +182,12 @@ function computeNeed(p: Prepared): Int16Array {
           if (req < best) best = req;
         }
         // Invincibility never exceeds INVINCIBLE_TICKS, so a larger need is unreachable.
-        need[(t * 2 + c) * PHASES + j] = best > INVINCIBLE_TICKS ? INF : best;
+        const value = best > INVINCIBLE_TICKS ? INF : best;
+        need[(t * 2 + c) * PHASES + j] = value;
+        if (value !== 0) rowZero = false;
       }
     }
+    nextRowZero = rowZero;
   }
   return need;
 }

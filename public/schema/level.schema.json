@@ -78,7 +78,7 @@
         "length": {
           "type": "integer",
           "minimum": 1800,
-          "maximum": 60000,
+          "maximum": 24000,
           "description": "Distance to the finish flag, px"
         },
         "speed": {
@@ -111,7 +111,7 @@
           "additionalProperties": false
         },
         "entities": {
-          "maxItems": 300,
+          "maxItems": 150,
           "type": "array",
           "items": {
             "oneOf": [
@@ -125,7 +125,7 @@
                   "x": {
                     "type": "integer",
                     "minimum": 600,
-                    "maximum": 60000,
+                    "maximum": 24000,
                     "description": "Distance from the start, px"
                   }
                 },
@@ -145,7 +145,7 @@
                   "x": {
                     "type": "integer",
                     "minimum": 600,
-                    "maximum": 60000,
+                    "maximum": 24000,
                     "description": "Distance from the start, px"
                   }
                 },
@@ -165,7 +165,7 @@
                   "x": {
                     "type": "integer",
                     "minimum": 600,
-                    "maximum": 60000,
+                    "maximum": 24000,
                     "description": "Distance from the start, px"
                   },
                   "arc": {

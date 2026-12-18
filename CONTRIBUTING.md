@@ -29,7 +29,7 @@
 
 ### Limits
 
-Length 1,800–60,000 px · speed 180–600 px/s · up to 300 items · chilis at least 150 px
+Length 1,800–24,000 px · speed 180–600 px/s · up to 150 items · chilis at least 150 px
 apart · nothing in the first 600 px or the last 100 px.
 
 ## Code contributions

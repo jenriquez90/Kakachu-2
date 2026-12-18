@@ -76,6 +76,15 @@ export function playerHitsPlunger(jumpPhase: number, x: number, y: number): bool
   return false;
 }
 
+const HIT_DY_MIN = Math.min(...PLAYER_HIT_POINTS.map(([, dy]) => dy));
+const HIT_DY_MAX = Math.max(...PLAYER_HIT_POINTS.map(([, dy]) => dy));
+
+/** Vertical span [top, bottom] of the player's hit points at a jump phase. */
+export function playerHitSpan(jumpPhase: number): [number, number] {
+  const top = playerTop(jumpPhase);
+  return [top + HIT_DY_MIN, top + HIT_DY_MAX];
+}
+
 /** Horizontal span of the player's hit points, used to skip far-away entities quickly. */
 export const PLAYER_HIT_MIN_X = PLAYER_X + Math.min(...PLAYER_HIT_POINTS.map(([dx]) => dx));
 export const PLAYER_HIT_MAX_X = PLAYER_X + Math.max(...PLAYER_HIT_POINTS.map(([dx]) => dx));

@@ -83,6 +83,21 @@ export function nearPlayer(type: Entity['type'], screenX: number): boolean {
   return screenX < PLAYER_HIT_MAX_X && screenX + entityWidth(type) > PLAYER_HIT_MIN_X;
 }
 
+const PLUNGER_DY_MIN = Math.min(...Object.values(PLUNGER.triangle).map((p) => p.y));
+const PLUNGER_DY_MAX = Math.max(...Object.values(PLUNGER.triangle).map((p) => p.y));
+
+/** Vertical span [top, bottom] an entity's hit shape can cover at a pose. Cheap pre-check. */
+export function entitySpan(type: Entity['type'], poseY: number): [number, number] {
+  switch (type) {
+    case 'paper':
+      return [poseY, poseY + PAPER.height];
+    case 'chili':
+      return [poseY, poseY + CHILI.height];
+    case 'plunger':
+      return [poseY + PLUNGER_DY_MIN, poseY + PLUNGER_DY_MAX];
+  }
+}
+
 /** Exact overlap test between the player (at a jump phase) and an entity pose. */
 export function touches(type: Entity['type'], pose: Pose, jumpPhase: number): boolean {
   if (!nearPlayer(type, pose.x)) return false;
