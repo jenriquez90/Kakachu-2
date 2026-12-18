@@ -1,0 +1,11 @@
+{
+  "key_ops": [
+    "verify"
+  ],
+  "ext": true,
+  "alg": "Ed25519",
+  "kty": "OKP",
+  "crv": "Ed25519",
+  "x": "DVAWnwMut1AvQfkb-RG0lwaRWE3H6nMwtBVlErSmKMY",
+  "kid": "2026-12"
+}
