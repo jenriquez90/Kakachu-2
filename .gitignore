@@ -1,6 +1,12 @@
-.idea
-.idea/Kakachu.iml
-.idea/workspace.xml
 node_modules
-bower_components
-build
+dist
+.wrangler
+.dev.vars
+*.private.jwk
+public/levels
+playwright-report
+test-results
+.idea
+.vscode/*
+!.vscode/extensions.json
+level-pr-result

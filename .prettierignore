@@ -1,0 +1,7 @@
+dist
+public/levels
+public/schema
+package-lock.json
+.wrangler
+playwright-report
+test-results

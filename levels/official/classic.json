@@ -1,0 +1,23 @@
+{
+  "$schema": "../../public/schema/level.schema.json",
+  "schemaVersion": 1,
+  "id": "classic",
+  "name": "Classic",
+  "author": "J-C-L-G",
+  "description": "The original 2016 endless run. Random obstacles, no finish line: how far can you go?",
+  "theme": {
+    "sky": "#add8e6"
+  },
+  "mode": "endless",
+  "speed": {
+    "start": 180,
+    "max": 180,
+    "rampPerSec": 0
+  },
+  "spawn": {
+    "everyTicks": 30,
+    "chance": 0.1,
+    "chiliChance": 0.4,
+    "minGapTicks": 60
+  }
+}

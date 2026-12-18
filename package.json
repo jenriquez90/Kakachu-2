@@ -1,38 +1,50 @@
 {
-  "name": "kakachu",
-  "version": "1.0.0",
-  "description": "Jump and Evade Game",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/J-C-L-G/Kakachu.git"
-  },
-  "keywords": [
-    "game",
-    "javascript"
-  ],
-  "author": "J-C-L-G jenriquez90",
+  "name": "kakachu-2",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Kakachu: a jump-and-evade runner with community-made maps",
+  "type": "module",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/J-C-L-G/Kakachu/issues"
+  "author": "J-C-L-G, jenriquez90 and Kakachu contributors",
+  "engines": {
+    "node": ">=22.13"
   },
-  "homepage": "https://github.com/J-C-L-G/Kakachu#readme",
+  "scripts": {
+    "dev": "npm run levels && vite",
+    "build": "npm run levels && vite build",
+    "preview": "vite preview",
+    "levels": "tsx scripts/build-levels.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check:level-pr": "tsx scripts/check-level-pr.ts",
+    "keys:generate": "tsx scripts/generate-signing-key.ts",
+    "worker:dev": "npm run build && wrangler dev",
+    "smoke": "tsx scripts/smoke-check.ts",
+    "levels:format": "tsx scripts/format-levels.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
   "devDependencies": {
-    "grunt": "^1.0.1",
-    "grunt-browserify": "^5.0.0",
-    "grunt-contrib-clean": "^1.0.0",
-    "grunt-contrib-concat": "^1.0.0",
-    "grunt-contrib-copy": "^1.0.0",
-    "grunt-contrib-cssmin": "^1.0.1",
-    "grunt-contrib-htmlmin": "^1.2.0",
-    "grunt-contrib-less": "^1.2.0",
-    "grunt-contrib-uglify": "^1.0.2",
-    "grunt-contrib-watch": "^1.0.0",
-    "grunt-html-build": "^0.5.3",
-    "less-plugin-autoprefix": "^1.5.1",
-    "less-plugin-clean-css": "^1.5.1"
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261216.1": true
   }
 }

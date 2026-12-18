@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "schemaVersion": {
+          "type": "number",
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$",
+          "description": "Unique id; must match the file name"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[^\\p{Cc}<>]*$"
+        },
+        "author": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"
+        },
+        "description": {
+          "default": "",
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^\\p{Cc}<>]*$"
+        },
+        "theme": {
+          "type": "object",
+          "properties": {
+            "sky": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "Background colour behind the clouds"
+            }
+          },
+          "required": [
+            "sky"
+          ],
+          "additionalProperties": false
+        },
+        "submission": {
+          "type": "object",
+          "properties": {
+            "sig": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{86}$",
+              "description": "Issued by the map submission service after a solved captcha"
+            },
+            "keyId": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,32}$"
+            },
+            "issuedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "sig",
+            "keyId",
+            "issuedAt"
+          ],
+          "additionalProperties": false
+        },
+        "mode": {
+          "type": "string",
+          "const": "course"
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 1800,
+          "maximum": 60000,
+          "description": "Distance to the finish flag, px"
+        },
+        "speed": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 180,
+              "maximum": 600,
+              "description": "Starting speed, px/s (classic is 180)"
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 180,
+              "maximum": 600,
+              "description": "Top speed, px/s"
+            },
+            "rampPerSec": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 30,
+              "description": "Speed gained per second, px/s²"
+            }
+          },
+          "required": [
+            "start",
+            "max",
+            "rampPerSec"
+          ],
+          "additionalProperties": false
+        },
+        "entities": {
+          "maxItems": 300,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "paper"
+                  },
+                  "x": {
+                    "type": "integer",
+                    "minimum": 600,
+                    "maximum": 60000,
+                    "description": "Distance from the start, px"
+                  }
+                },
+                "required": [
+                  "type",
+                  "x"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "chili"
+                  },
+                  "x": {
+                    "type": "integer",
+                    "minimum": 600,
+                    "maximum": 60000,
+                    "description": "Distance from the start, px"
+                  }
+                },
+                "required": [
+                  "type",
+                  "x"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "plunger"
+                  },
+                  "x": {
+                    "type": "integer",
+                    "minimum": 600,
+                    "maximum": 60000,
+                    "description": "Distance from the start, px"
+                  },
+                  "arc": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "high"
+                    ],
+                    "description": "low: lands right where you are, jump over it. high: leaps over your head."
+                  }
+                },
+                "required": [
+                  "type",
+                  "x",
+                  "arc"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "name",
+        "author",
+        "theme",
+        "mode",
+        "length",
+        "speed",
+        "entities"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "schemaVersion": {
+          "type": "number",
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$",
+          "description": "Unique id; must match the file name"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[^\\p{Cc}<>]*$"
+        },
+        "author": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"
+        },
+        "description": {
+          "default": "",
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^\\p{Cc}<>]*$"
+        },
+        "theme": {
+          "type": "object",
+          "properties": {
+            "sky": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "Background colour behind the clouds"
+            }
+          },
+          "required": [
+            "sky"
+          ],
+          "additionalProperties": false
+        },
+        "submission": {
+          "type": "object",
+          "properties": {
+            "sig": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{86}$",
+              "description": "Issued by the map submission service after a solved captcha"
+            },
+            "keyId": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,32}$"
+            },
+            "issuedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "sig",
+            "keyId",
+            "issuedAt"
+          ],
+          "additionalProperties": false
+        },
+        "mode": {
+          "type": "string",
+          "const": "endless"
+        },
+        "speed": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 180,
+              "maximum": 600,
+              "description": "Starting speed, px/s (classic is 180)"
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 180,
+              "maximum": 600,
+              "description": "Top speed, px/s"
+            },
+            "rampPerSec": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 30,
+              "description": "Speed gained per second, px/s²"
+            }
+          },
+          "required": [
+            "start",
+            "max",
+            "rampPerSec"
+          ],
+          "additionalProperties": false
+        },
+        "spawn": {
+          "type": "object",
+          "properties": {
+            "everyTicks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 600
+            },
+            "chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "chiliChance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minGapTicks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600
+            }
+          },
+          "required": [
+            "everyTicks",
+            "chance",
+            "chiliChance",
+            "minGapTicks"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "name",
+        "author",
+        "theme",
+        "mode",
+        "speed",
+        "spawn"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

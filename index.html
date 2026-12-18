@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kakachu</title>
+    <meta
+      name="description"
+      content="Kakachu: jump over papers and plungers, eat chilis, and play maps made by the community."
+    />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" type="image/png" href="/assets/image/Kakachu.png" />
+    <meta property="og:title" content="Kakachu" />
+    <meta property="og:description" content="A jump-and-evade runner with community-made maps." />
+    <meta property="og:image" content="/assets/image/LogoFullBlack.png" />
+    <link rel="stylesheet" href="/src/game/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a href="/" class="logo" aria-label="Kakachu home">
+        <img src="/assets/image/LogoBlackWithAlpha.png" alt="Kakachu" width="600" height="200" />
+      </a>
+    </header>
+
+    <main class="board">
+      <aside class="panel how" aria-labelledby="how-title">
+        <h2 class="title" id="how-title">How to play</h2>
+        <ol class="instructions">
+          <li>
+            Press <kbd>Space</kbd> or tap the game to jump!
+            <div><img src="/assets/image/spacebar.png" alt="" width="100" height="50" /></div>
+          </li>
+          <li>
+            Don't touch:
+            <div>
+              <img src="/assets/image/Paper.png" alt="toilet paper" width="75" height="42" />
+              <img src="/assets/image/Plunger.png" alt="plunger" width="45" height="85" />
+            </div>
+          </li>
+          <li>
+            Eat a chili to become Super Kakachu for 10 seconds and knock obstacles away:
+            <div><img src="/assets/image/ChiliMx.png" alt="chili" width="55" height="70" /></div>
+          </li>
+        </ol>
+        <p class="keys"><kbd>P</kbd> pause · <kbd>M</kbd> mute · <kbd>Esc</kbd> maps</p>
+      </aside>
+
+      <section class="stage" aria-label="Game">
+        <div class="canvas-wrap" id="stage">
+          <canvas id="game" width="600" height="400" aria-label="Kakachu game area"></canvas>
+          <div class="overlay" id="overlay" aria-live="polite"></div>
+        </div>
+        <div class="banner" id="banner" role="status" hidden></div>
+        <div class="toolbar">
+          <button type="button" id="pause-btn" disabled>Pause</button>
+          <button type="button" id="mute-btn">Sound: on</button>
+          <a class="button" href="/editor.html">Make a map</a>
+        </div>
+      </section>
+
+      <aside class="panel scores" aria-label="Scores">
+        <h2 class="title">Map</h2>
+        <p class="score" id="map-name">-</p>
+        <h2 class="title">Score</h2>
+        <p class="score" id="score">0</p>
+        <h2 class="title">Best</h2>
+        <p class="score" id="best">0</p>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Kakachu is a rebuild of
+        <a href="https://github.com/J-C-L-G/Kakachu" target="_blank" rel="noopener"
+          >the original Kakachu</a
+        >
+        (2015–2016) by
+        <a href="https://github.com/J-C-L-G" target="_blank" rel="noopener">J-C-L-G</a> and
+        <a href="https://github.com/jenriquez90" target="_blank" rel="noopener">jenriquez90</a>. All
+        art and sounds are from the original game.
+      </p>
+      <p>
+        <a href="/editor.html">Make your own map</a> ·
+        <a
+          id="repo-link"
+          href="https://github.com/jenriquez90/Kakachu-2"
+          target="_blank"
+          rel="noopener"
+          >Source &amp; community maps</a
+        >
+      </p>
+    </footer>
+
+    <script type="module" src="/src/game/main.ts"></script>
+  </body>
+</html>
