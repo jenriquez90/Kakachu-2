@@ -1,0 +1,6 @@
+# Every change, including community maps, needs a review from a maintainer.
+# Enforced by the branch ruleset on main ("Require review from Code Owners").
+*                    @jenriquez90
+/levels/community/   @jenriquez90
+/keys/               @jenriquez90
+/.github/            @jenriquez90

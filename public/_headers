@@ -1,0 +1,16 @@
+# Cloudflare static asset headers.
+# Everything else (HTML, /levels/index.json, images, sounds) keeps Cloudflare's
+# default "public, max-age=0, must-revalidate" + ETag, so a new deploy is
+# picked up on the next request. No cache purge is needed.
+
+# Content-hashed bundles and map files never change: cache them for a year.
+/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/levels/m/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
