@@ -22,14 +22,29 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
+      # The very first PR (the one that adds this checker) targets a base that
+      # doesn't have it yet: pass with a notice instead of failing.
+      - name: Is the map checker in the base branch?
+        id: base
+        run: |
+          if [ -f scripts/check-level-pr.ts ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The base branch has no map checker yet (bootstrap PR); skipping the map check."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Fetch the PR head (data only)
+        if: steps.base.outputs.ready == 'true'
         run: git fetch --no-tags origin "+refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/pr/head"
       - uses: actions/setup-node@v7
+        if: steps.base.outputs.ready == 'true'
         with:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
+        if: steps.base.outputs.ready == 'true'
       - name: Check the map
+        if: steps.base.outputs.ready == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -38,7 +53,7 @@ jobs:
           OUT_DIR: level-pr-result
         run: npx tsx scripts/check-level-pr.ts
       - name: Upload the result for the comment bot
-        if: always()
+        if: always() && steps.base.outputs.ready == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: level-pr-result
