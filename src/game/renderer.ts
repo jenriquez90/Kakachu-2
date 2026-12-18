@@ -11,11 +11,15 @@ import {
 } from '../core/constants';
 import { playerTop } from '../core/collision';
 import type { ActiveEntity, SimState } from '../core/sim';
-import type { Images } from './assets';
+import { Animator, blinkAmount } from './animation';
+import type { ImageName, Images } from './assets';
 
 /** Draws a simulation state onto a 600×400 logical canvas, sharp on high-DPI screens. */
 export class Renderer {
   readonly ctx: CanvasRenderingContext2D;
+  private readonly anim: Animator;
+  /** Where the flies are heading: they trail Kakachu a little when he jumps. */
+  private flyY: number | null = null;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -24,6 +28,7 @@ export class Renderer {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
+    this.anim = new Animator(images);
     this.resize();
   }
 
@@ -48,7 +53,8 @@ export class Renderer {
 
     ctx.fillStyle = state.level.theme.sky;
     ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-    this.layer(images.clouds, d * PARALLAX.clouds.factor, PARALLAX.clouds.y);
+    const cloudsX = this.layer(images.clouds, d * PARALLAX.clouds.factor, PARALLAX.clouds.y);
+    this.anim.cloudLids(this.ctx, cloudsX, PARALLAX.clouds.y, state.tick);
     this.layer(images.mountains, d * PARALLAX.mountains.factor, PARALLAX.mountains.y);
     this.layer(images.ground, d * PARALLAX.ground.factor, PARALLAX.ground.y);
 
@@ -60,20 +66,18 @@ export class Renderer {
     if (state.invincible > 0) this.invincibleBar(state.invincible);
   }
 
-  private layer(img: HTMLImageElement, offset: number, y: number): void {
-    const x = -(offset % PARALLAX.period);
-    this.ctx.drawImage(img, Math.floor(x), y);
+  /** Draws a parallax layer and returns the x it was drawn at. */
+  private layer(img: HTMLImageElement, offset: number, y: number): number {
+    const x = Math.floor(-(offset % PARALLAX.period));
+    this.ctx.drawImage(img, x, y);
+    return x;
   }
 
   private entity(e: ActiveEntity, tick: number): void {
     const { ctx, images } = this;
     if (e.collected) return;
-    const img =
-      e.def.type === 'paper'
-        ? images.paper
-        : e.def.type === 'chili'
-          ? images.chili
-          : images.plunger;
+    const name: ImageName = e.def.type;
+    const img = images[name];
     if (e.knockedAt >= 0 && e.knockPose) {
       // Knocked away by Super Kakachu: fly up and spin off.
       const dt = tick - e.knockedAt;
@@ -83,25 +87,37 @@ export class Renderer {
       ctx.translate(x + img.width / 2, y + img.height / 2);
       ctx.rotate(dt * 0.25);
       ctx.globalAlpha = Math.max(0, 1 - dt / 90);
-      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      // Knocked out cold: eyes shut.
+      this.anim.sprite(ctx, name, -img.width / 2, -img.height / 2, 1);
       ctx.restore();
       return;
     }
-    ctx.drawImage(img, Math.round(e.pose.x), Math.round(e.pose.y));
+    this.anim.sprite(
+      ctx,
+      name,
+      Math.round(e.pose.x),
+      Math.round(e.pose.y),
+      blinkAmount(tick, e.def.x),
+    );
   }
 
   private player(state: SimState): void {
-    const { ctx, images } = this;
+    const { ctx } = this;
     const top = playerTop(state.jump);
     // Blink during the last two seconds of invincibility.
     const superOn =
       state.invincible > 0 &&
       (state.invincible > 120 || Math.floor(state.invincible / 8) % 2 === 0);
+    const closed = blinkAmount(state.tick, 0);
     if (superOn) {
       const x = PLAYER_X - (SUPER_SIZE - PLAYER_SIZE) / 2;
-      ctx.drawImage(images.superKakachu, x, top + SUPER_Y_OFFSET);
+      this.anim.sprite(ctx, 'superKakachu', x, top + SUPER_Y_OFFSET, closed);
+      this.flyY = null;
     } else {
-      ctx.drawImage(images.kakachu, PLAYER_X, top);
+      this.anim.sprite(ctx, 'kakachu', PLAYER_X, top, closed, this.anim.kakachuBody);
+      // The flies follow with a little lag, so they trail behind on a jump.
+      this.flyY = this.flyY === null ? top : this.flyY + (top - this.flyY) * 0.35;
+      this.anim.drawFlies(ctx, PLAYER_X, this.flyY, state.tick);
     }
   }
 
