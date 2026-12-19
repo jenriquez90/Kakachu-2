@@ -64,7 +64,6 @@ Other scripts: `npm run levels` (validate maps, build the manifest),
 `npm run sprites` regenerates them from the original art (needs `npx playwright install chromium`).
 To use hand-drawn frames, edit the PNGs directly, keeping each sheet's size and frame order.
 
-
 ## License
 
 [ISC](LICENSE), covering the original game's code, art and sounds and this rebuild.
