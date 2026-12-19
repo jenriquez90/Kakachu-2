@@ -3,9 +3,12 @@
   "name": "kakachu",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
-  // Served at kakachu.<subdomain>.workers.dev. No per-version preview URLs:
-  // only what main deploys is public.
-  "workers_dev": true,
+  // Served only at https://jenriquez.dev (a Workers Custom Domain: the deploy
+  // creates the DNS record and certificate). The workers.dev address and
+  // per-version preview URLs are off: Turnstile is registered for this domain,
+  // and only what main deploys should be public.
+  "routes": [{ "pattern": "jenriquez.dev", "custom_domain": true }],
+  "workers_dev": false,
   "preview_urls": false,
   "assets": {
     // Built by `npm run build` (Vite output + generated maps).

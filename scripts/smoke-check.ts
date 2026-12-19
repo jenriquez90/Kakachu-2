@@ -42,7 +42,8 @@ async function attempt(): Promise<string[]> {
   return problems;
 }
 
-for (let i = 1; i <= 10; i++) {
+// Up to ~3 minutes: a newly attached custom domain needs a moment for its certificate.
+for (let i = 1; i <= 20; i++) {
   const problems = await attempt().catch((e: Error) => [e.message]);
   if (problems.length === 0) {
     console.log(
@@ -51,7 +52,7 @@ for (let i = 1; i <= 10; i++) {
     process.exit(0);
   }
   console.log(`Attempt ${i}: ${problems.join('; ')}`);
-  await sleep(6000);
+  await sleep(9000);
 }
 console.error('Smoke check failed: the live site does not match this build.');
 process.exit(1);
