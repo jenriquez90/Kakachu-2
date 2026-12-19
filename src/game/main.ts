@@ -2,7 +2,7 @@ import { loadSprites, type Sprites } from './animation';
 import type { Level } from '../core/level';
 import type { ManifestEntry } from '../core/manifest';
 import type { SimState } from '../core/sim';
-import { loadImages, type Images } from './assets';
+import { IMAGE_BASE, loadImages, type Images } from './assets';
 import { SoundBoard } from './audio';
 import { byId, h } from './dom';
 import { GITHUB_REPO, fetchLevel, fetchManifest, fetchReviewLevel } from './levels';
@@ -122,7 +122,7 @@ async function showMenu(): Promise<void> {
   showOverlay(
     h('img', {
       class: 'splash',
-      src: '/assets/image/LogoAlpha.png',
+      src: `${IMAGE_BASE}LogoAlpha.png`,
       alt: '',
       width: '300',
       height: '100',
@@ -133,7 +133,7 @@ async function showMenu(): Promise<void> {
     community.length > 0
       ? list(community)
       : h('p', { class: 'overlay-note' }, 'No community maps yet. Be the first!'),
-    h('a', { class: 'button', href: '/editor.html' }, 'Make a map'),
+    h('a', { class: 'button', href: 'editor.html' }, 'Make a map'),
   );
   overlay.querySelector<HTMLButtonElement>('.map-card')?.focus();
 }

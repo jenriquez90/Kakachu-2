@@ -3,15 +3,15 @@
  * Cloudflare directly without running this script; only /api/* reaches it
  * (see `run_worker_first` in wrangler.jsonc).
  *
- * POST /api/submission  { level, turnstileToken }
+ * POST /kakachu/api/submission  { level, turnstileToken }
  *   1. size limit + per-IP rate limit
  *   2. Turnstile (captcha) verification, server-side
  *   3. schema + solver checks (the same code CI runs)
  *   4. returns an Ed25519 signature over the map; CI only accepts signed maps
  */
-import { LIMITS } from '../core/constants';
+import { LIMITS, SITE_BASE } from '../core/constants';
 import { parseCourse, type LevelIssue } from '../core/level';
-import type { Manifest, ManifestEntry } from '../core/manifest';
+import { MANIFEST_PATH, type Manifest, type ManifestEntry } from '../core/manifest';
 import { importPrivateKey, signLevel } from '../core/signing';
 import { solveCourse } from '../core/solver';
 
@@ -71,7 +71,9 @@ async function verifyTurnstile(env: Env, token: string, ip: string | null): Prom
 
 async function publishedLevels(request: Request, env: Env): Promise<Map<string, ManifestEntry>> {
   try {
-    const res = await env.ASSETS.fetch(new Request(new URL('/levels/index.json', request.url)));
+    const res = await env.ASSETS.fetch(
+      new Request(new URL(SITE_BASE + MANIFEST_PATH, request.url)),
+    );
     if (!res.ok) return new Map();
     const manifest = (await res.json()) as Manifest;
     return new Map(manifest.levels.map((l) => [l.id, l]));
@@ -150,7 +152,7 @@ export async function handleSubmission(request: Request, env: Env): Promise<Resp
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === '/api/submission') {
+    if (url.pathname === `${SITE_BASE}api/submission`) {
       try {
         return await handleSubmission(request, env);
       } catch (e) {
@@ -158,7 +160,7 @@ export default {
         return fail(500, 'Something went wrong. Please try again later.');
       }
     }
-    if (url.pathname.startsWith('/api/')) return fail(404, 'Not found');
+    if (url.pathname.startsWith(`${SITE_BASE}api/`)) return fail(404, 'Not found');
     return env.ASSETS.fetch(request);
   },
 };

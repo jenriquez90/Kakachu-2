@@ -3,14 +3,25 @@
   "name": "kakachu",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
+  // Served at https://jenriquez.dev/kakachu/ through a route, so the domain's
+  // root stays free for another site (a route takes precedence over whatever
+  // serves the rest of the hostname). jenriquez.dev needs a proxied DNS
+  // record. The workers.dev address and per-version preview URLs are off:
+  // Turnstile is registered for jenriquez.dev, and only what main deploys
+  // should be public. Keep "/kakachu" in step with SITE_BASE.
+  "routes": [{ "pattern": "jenriquez.dev/kakachu*", "zone_name": "jenriquez.dev" }],
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     // Built by `npm run build` (Vite output + generated maps).
     "directory": "./dist",
     "binding": "ASSETS",
+    // dist/index.html is served at /kakachu/, dist/editor.html at /kakachu/editor.
+    "base_path": "/kakachu",
     // Only the submission API runs the Worker script; everything else is a
     // free static asset request. Keep the opt-in "Workers Cache" OFF: it
     // would make every static request billable.
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": ["/kakachu/api/*"],
   },
   // Per-IP limit on map submissions. Needs Wrangler >= 4.36.
   "ratelimits": [

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('place obstacles, see checks, watch the solver finish', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/editor.html');
+  await page.goto('editor.html');
   const checks = page.locator('#checks');
   await expect(checks).toContainText('Beatable');
 

@@ -2,7 +2,7 @@
  * After a deploy: confirm the live site serves the map list we just built,
  * proving that newly merged maps are published and nothing stale is cached.
  *
- *   npm run smoke -- https://kakachu.example.workers.dev
+ *   npm run smoke -- https://jenriquez.dev/kakachu
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,13 +36,14 @@ async function attempt(): Promise<string[]> {
       problems.push(`map "${level.id}" is stale (${file} ≠ ${level.file})`);
   }
   for (const level of expected.levels) {
-    const r = await fetch(`${base}${level.file}`);
+    const r = await fetch(`${base}/${level.file}`);
     if (!r.ok) problems.push(`${level.file} returned ${r.status}`);
   }
   return problems;
 }
 
-for (let i = 1; i <= 10; i++) {
+// Up to ~3 minutes: a newly attached custom domain needs a moment for its certificate.
+for (let i = 1; i <= 20; i++) {
   const problems = await attempt().catch((e: Error) => [e.message]);
   if (problems.length === 0) {
     console.log(
@@ -51,7 +52,7 @@ for (let i = 1; i <= 10; i++) {
     process.exit(0);
   }
   console.log(`Attempt ${i}: ${problems.join('; ')}`);
-  await sleep(6000);
+  await sleep(9000);
 }
 console.error('Smoke check failed: the live site does not match this build.');
 process.exit(1);

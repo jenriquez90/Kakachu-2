@@ -1,4 +1,4 @@
-import { LIMITS } from '../core/constants';
+import { LIMITS, SITE_BASE } from '../core/constants';
 import { parseLevel, type Level, type LevelIssue } from '../core/level';
 import { MANIFEST_PATH, type Manifest, type ManifestEntry } from '../core/manifest';
 import { solveCourse } from '../core/solver';
@@ -12,14 +12,14 @@ export const GITHUB_REPO: string = import.meta.env.VITE_GITHUB_REPO ?? 'jenrique
  * since the page loaded show up without a reload.
  */
 export async function fetchManifest(): Promise<Manifest> {
-  const res = await fetch(MANIFEST_PATH, { cache: 'no-cache' });
+  const res = await fetch(SITE_BASE + MANIFEST_PATH, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`Could not load the map list (HTTP ${res.status})`);
   return (await res.json()) as Manifest;
 }
 
 /** Map files are content-hashed, so the default (long-lived) cache is correct. */
 export async function fetchLevel(entry: ManifestEntry): Promise<Level> {
-  const res = await fetch(entry.file);
+  const res = await fetch(SITE_BASE + entry.file);
   if (!res.ok) throw new Error(`Could not load "${entry.name}" (HTTP ${res.status})`);
   const parsed = parseLevel(await res.json());
   if (!parsed.ok) throw new Error(`"${entry.name}" is not a valid map`);

@@ -4,6 +4,13 @@
  * Everything runs on a fixed 60 Hz tick.
  */
 
+/**
+ * URL path the site is served under (https://jenriquez.dev/kakachu/), with a
+ * trailing slash. The domain's root belongs to another site. Vite's `base`,
+ * the Worker and wrangler.jsonc's `assets.base_path` and route use it too.
+ */
+export const SITE_BASE = '/kakachu/';
+
 export const TICKS_PER_SECOND = 60;
 
 /** Logical canvas size (the original 600×400 canvas). */
