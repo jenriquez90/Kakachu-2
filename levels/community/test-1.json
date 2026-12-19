@@ -1,0 +1,28 @@
+{
+  "$schema": "../../public/schema/level.schema.json",
+  "schemaVersion": 1,
+  "id": "test-1",
+  "name": "test-1",
+  "author": "jenriquez90",
+  "description": "test 1",
+  "theme": {
+    "sky": "#add8e6"
+  },
+  "submission": {
+    "sig": "scTW5q2Qm44cMesusYaFt1OD7FpQT7ur0r2VETsQL0rsA7enUoWNa2V0jFt_aSwYY9Oj_46QzepxBuFM-93ZAw",
+    "keyId": "2026-12",
+    "issuedAt": "2026-12-19T01:21:07Z"
+  },
+  "mode": "course",
+  "length": 6000,
+  "speed": {
+    "start": 180,
+    "max": 240,
+    "rampPerSec": 2
+  },
+  "entities": [
+    { "type": "paper", "x": 1000 },
+    { "type": "paper", "x": 2900 },
+    { "type": "paper", "x": 4400 }
+  ]
+}
