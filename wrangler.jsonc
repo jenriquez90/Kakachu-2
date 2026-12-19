@@ -3,13 +3,22 @@
   "name": "kakachu",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
-  // Served at https://jenriquez.dev/kakachu/ through a route, so the domain's
-  // root stays free for another site (a route takes precedence over whatever
-  // serves the rest of the hostname). jenriquez.dev needs a proxied DNS
-  // record. The workers.dev address and per-version preview URLs are off:
-  // Turnstile is registered for jenriquez.dev, and only what main deploys
-  // should be public. Keep "/kakachu" in step with SITE_BASE.
-  "routes": [{ "pattern": "jenriquez.dev/kakachu*", "zone_name": "jenriquez.dev" }],
+  // Served at https://jenriquez.dev/kakachu/ through the route
+  // "jenriquez.dev/kakachu*" (zone jenriquez.dev), so the domain's root stays
+  // free for another site. A route takes precedence over whatever serves the
+  // rest of the hostname; jenriquez.dev needs a proxied DNS record.
+  //
+  // The route is attached in the Cloudflare dashboard (Workers & Pages >
+  // kakachu > Settings > Domains & Routes), NOT declared here: Cloudflare's
+  // routes API refuses API tokens with a 403 that Wrangler doesn't recover
+  // from (cloudflare/workers-sdk#15718), failing every deploy after the
+  // upload. With no routes declared, `wrangler deploy` makes no routes call
+  // and leaves the dashboard route alone. tests/wrangler-config.test.ts keeps
+  // it that way. The Worker's name is what links a deploy to that route.
+  //
+  // The workers.dev address and per-version preview URLs are off: Turnstile
+  // is registered for jenriquez.dev, and only what main deploys should be
+  // public. Keep "/kakachu" in step with SITE_BASE.
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
