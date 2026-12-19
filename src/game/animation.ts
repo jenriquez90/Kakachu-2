@@ -1,3 +1,4 @@
+import { SITE_BASE } from '../core/constants';
 import { SPRITE_ATLAS } from './sprite-atlas';
 
 /**
@@ -8,7 +9,7 @@ import { SPRITE_ATLAS } from './sprite-atlas';
  * replays look the same and the simulation is never affected.
  */
 
-export const SPRITE_BASE = '/assets/sprites/';
+export const SPRITE_BASE = `${SITE_BASE}assets/sprites/`;
 
 export type CharacterName = keyof typeof SPRITE_ATLAS.characters;
 

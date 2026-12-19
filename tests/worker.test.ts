@@ -47,7 +47,7 @@ function captcha(success: boolean) {
 }
 
 function post(body: unknown, headers: Record<string, string> = {}) {
-  return new Request('https://kakachu.test/api/submission', {
+  return new Request('https://kakachu.test/kakachu/api/submission', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.7', ...headers },
     body: JSON.stringify(body),
@@ -135,7 +135,8 @@ describe('POST /api/submission', () => {
       ).status,
     ).toBe(403);
     expect(
-      (await handleSubmission(new Request('https://kakachu.test/api/submission'), env)).status,
+      (await handleSubmission(new Request('https://kakachu.test/kakachu/api/submission'), env))
+        .status,
     ).toBe(405);
   });
 

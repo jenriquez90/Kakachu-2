@@ -39,7 +39,7 @@ async function main(): Promise<void> {
       description: level.description,
       mode: level.mode,
       official,
-      file: `/levels/m/${name}`,
+      file: `levels/m/${name}`,
       sky: level.theme.sky,
       ...(level.mode === 'course'
         ? { length: level.length, tightestWindow: solve?.tightest?.width ?? null }

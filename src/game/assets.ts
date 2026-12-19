@@ -1,3 +1,4 @@
+import { SITE_BASE } from '../core/constants';
 /** Every image and sound the game loads (characters come from the sprite sheets in animation.ts). File names must match public/assets exactly (case matters on the host). */
 export const IMAGE_FILES = {
   chili: 'ChiliMx.png',
@@ -14,8 +15,8 @@ export const SOUND_FILES = {
   gameOver: 'gameOver.ogg',
 } as const;
 
-export const IMAGE_BASE = '/assets/image/';
-export const SOUND_BASE = '/assets/sound/';
+export const IMAGE_BASE = `${SITE_BASE}assets/image/`;
+export const SOUND_BASE = `${SITE_BASE}assets/sound/`;
 
 export type ImageName = keyof typeof IMAGE_FILES;
 export type SoundName = keyof typeof SOUND_FILES;

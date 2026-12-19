@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('menu lists the official maps and a run scores points', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Pick a map' })).toBeVisible();
   for (const name of ['Classic', 'First Flush', 'Plunger Parade', 'The Big Clog']) {
     await expect(page.locator('.map-card', { hasText: name })).toBeVisible();
@@ -24,7 +24,7 @@ test('menu lists the official maps and a run scores points', async ({ page }) =>
 });
 
 test('a course ends with a results screen and saves the best score', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.locator('.map-card', { hasText: 'First Flush' }).click();
   // Without jumping, the first plunger ends the run.
   await expect(page.getByRole('heading', { name: 'Game over!' })).toBeVisible({ timeout: 15000 });
@@ -38,6 +38,6 @@ test('a course ends with a results screen and saves the best score', async ({ pa
 });
 
 test('deep link ?level= opens the map', async ({ page }) => {
-  await page.goto('/?level=plunger-parade');
+  await page.goto('./?level=plunger-parade');
   await expect(page.getByRole('heading', { name: 'Plunger Parade' })).toBeVisible();
 });

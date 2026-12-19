@@ -1,3 +1,4 @@
+import { SITE_BASE } from '../core/constants';
 import type { CourseLevel, LevelIssue, Submission } from '../core/level';
 
 /**
@@ -76,7 +77,7 @@ export async function requestSignature(
 ): Promise<SignatureResult> {
   let res: Response;
   try {
-    res = await fetch('/api/submission', {
+    res = await fetch(`${SITE_BASE}api/submission`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ level, turnstileToken }),

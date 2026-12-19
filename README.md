@@ -9,7 +9,7 @@ play maps that other players built. Anyone can make a map in the in-browser
 editor and submit it. Once a maintainer approves it, it's published for
 everyone automatically.
 
-### ▶️ [Play now at jenriquez.dev](https://jenriquez.dev) · 🛠️ [Make a level](https://jenriquez.dev/editor)
+### ▶️ [Play now at jenriquez.dev/kakachu](https://jenriquez.dev/kakachu/) · 🛠️ [Make a level](https://jenriquez.dev/kakachu/editor)
 
 **Controls:** <kbd>Space</kbd> / <kbd>↑</kbd> / tap to jump · <kbd>P</kbd> pause ·
 <kbd>M</kbd> mute · <kbd>Enter</kbd> retry · <kbd>Esc</kbd> back to the map list
@@ -19,7 +19,7 @@ everyone automatically.
 No coding needed: everything happens in the browser. You need a free
 [GitHub account](https://github.com/signup) to submit.
 
-1. **Open the [level editor](https://jenriquez.dev/editor).** Give your map a name and enter your
+1. **Open the [level editor](https://jenriquez.dev/kakachu/editor).** Give your map a name and enter your
    **GitHub username**. Set the length, speed and sky colour if you like.
 2. **Place obstacles.** Pick a tool (or press <kbd>1</kbd>–<kbd>6</kbd>) and click the timeline:
    - **Paper** sits on the ground. Jump over it.
@@ -73,7 +73,7 @@ Needs Node 22.13+ (24 recommended).
 
 ```sh
 npm install
-npm run dev          # game at http://localhost:5173, editor at /editor.html
+npm run dev          # game at http://localhost:5173/kakachu/, editor at /kakachu/editor.html
 npm test             # unit tests
 npm run test:e2e     # Playwright smoke tests (npx playwright install chromium first)
 npm run typecheck && npm run lint
@@ -83,7 +83,7 @@ To try map submission locally:
 
 ```sh
 npm run keys:generate -- --dev   # writes .dev.vars (test captcha + dev signing key)
-npm run worker:dev               # builds, then serves site + API on http://localhost:8787
+npm run worker:dev               # builds, then serves site + API on http://localhost:8787/kakachu/
 npm run dev                      # in another terminal; /api is proxied to the Worker
 ```
 
