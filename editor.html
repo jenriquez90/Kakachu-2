@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kakachu map editor</title>
+    <meta
+      name="description"
+      content="Build a Kakachu map, test it, and submit it to the community."
+    />
+    <link rel="icon" type="image/png" href="/assets/image/Kakachu.png" />
+    <link rel="stylesheet" href="/src/game/style.css" />
+    <link rel="stylesheet" href="/src/editor/editor.css" />
+  </head>
+  <body>
+    <header class="site-header editor-header">
+      <a href="/" aria-label="Back to the game">
+        <img src="/assets/image/LogoBlackWhite.png" alt="Kakachu" width="600" height="200" />
+      </a>
+      <h1>Map editor</h1>
+    </header>
+
+    <main class="editor">
+      <section class="settings panel" aria-labelledby="settings-title">
+        <h2 class="title" id="settings-title">Map</h2>
+        <form id="settings" autocomplete="off">
+          <label>Name <input name="name" maxlength="40" required /></label>
+          <label
+            >Id <small>(file name: lowercase, digits, hyphens)</small>
+            <input name="id" maxlength="40" pattern="[a-z0-9][a-z0-9-]{1,38}[a-z0-9]" required
+          /></label>
+          <label
+            >Your GitHub username
+            <input name="author" maxlength="39" placeholder="octocat" spellcheck="false" required
+          /></label>
+          <label
+            >Description <textarea name="description" maxlength="200" rows="3"></textarea>
+          </label>
+          <label
+            >Length (px) <input name="length" type="number" min="1800" max="24000" step="100"
+          /></label>
+          <fieldset>
+            <legend>Speed (px/s)</legend>
+            <label
+              >Start <input name="speedStart" type="number" min="180" max="600" step="10"
+            /></label>
+            <label>Top <input name="speedMax" type="number" min="180" max="600" step="10" /></label>
+            <label
+              >Ramp /s <input name="speedRamp" type="number" min="0" max="30" step="0.5"
+            /></label>
+          </fieldset>
+          <label>Sky colour <input name="sky" type="color" /></label>
+        </form>
+      </section>
+
+      <section class="workspace" aria-label="Course">
+        <div class="canvas-wrap" id="preview-wrap">
+          <canvas id="preview" width="600" height="400" aria-label="Map preview"></canvas>
+          <div class="overlay" id="preview-overlay" hidden></div>
+        </div>
+
+        <div class="palette" role="toolbar" aria-label="Tools">
+          <button type="button" data-tool="select" title="Select / move (1)">Select</button>
+          <button type="button" data-tool="paper" title="Paper (2)">
+            <img src="/assets/image/Paper.png" alt="" height="20" /> Paper
+          </button>
+          <button
+            type="button"
+            data-tool="plunger-low"
+            title="Plunger: lands on you, jump over it (3)"
+          >
+            <img src="/assets/image/Plunger.png" alt="" height="24" /> Plunger (low)
+          </button>
+          <button type="button" data-tool="plunger-high" title="Plunger: leaps over your head (4)">
+            <img src="/assets/image/Plunger.png" alt="" height="24" /> Plunger (high)
+          </button>
+          <button type="button" data-tool="chili" title="Chili power-up (5)">
+            <img src="/assets/image/ChiliMx.png" alt="" height="24" /> Chili
+          </button>
+          <button type="button" data-tool="erase" title="Erase (6)">Erase</button>
+          <span class="spacer"></span>
+          <button type="button" id="zoom-out" title="Zoom out">−</button>
+          <button type="button" id="zoom-fit" title="Fit the whole map">Fit</button>
+          <button type="button" id="zoom-in" title="Zoom in">+</button>
+        </div>
+        <canvas id="timeline" class="timeline" aria-label="Course timeline"></canvas>
+        <p class="hint">
+          Click to place · drag to move · <kbd>Del</kbd> removes · <kbd>←</kbd><kbd>→</kbd> nudge
+          (<kbd>Shift</kbd> ×10) · scroll to pan, <kbd>Ctrl</kbd>+scroll to zoom
+        </p>
+        <div class="selection" id="selection" hidden></div>
+      </section>
+
+      <section class="checks panel" aria-labelledby="checks-title">
+        <h2 class="title" id="checks-title">Checks</h2>
+        <ul class="check-list" id="checks" aria-live="polite"></ul>
+        <div class="actions column">
+          <button type="button" id="test-btn">Test play (T)</button>
+          <button type="button" id="watch-btn">Watch a solution</button>
+          <button type="button" id="stop-btn" disabled>Stop (Esc)</button>
+        </div>
+        <h2 class="title">File</h2>
+        <div class="actions column">
+          <button type="button" id="download-btn">Download .json</button>
+          <label class="button file-button"
+            >Import .json
+            <input type="file" id="import-input" accept="application/json,.json" hidden
+          /></label>
+          <button type="button" id="new-btn">New map</button>
+        </div>
+        <h2 class="title">Submit</h2>
+        <p class="small">
+          Submitting opens a pull request on GitHub under your account. A maintainer plays it and
+          merges it, and then it's live for everyone.
+        </p>
+        <div id="captcha"></div>
+        <button type="button" id="submit-btn" class="primary" disabled>
+          Submit to the community
+        </button>
+        <p class="small" id="submit-status" role="status"></p>
+      </section>
+    </main>
+
+    <dialog id="handoff">
+      <h2>Almost there: open the pull request</h2>
+      <ol id="handoff-steps"></ol>
+      <textarea id="handoff-json" readonly rows="10" spellcheck="false"></textarea>
+      <div class="actions">
+        <button type="button" id="handoff-copy">Copy JSON</button>
+        <a class="button primary" id="handoff-open" target="_blank" rel="noopener">Open GitHub</a>
+        <button type="button" id="handoff-close">Close</button>
+      </div>
+    </dialog>
+
+    <footer class="site-footer">
+      <p>
+        <a href="/">Back to the game</a> · Maps use only the original Kakachu art. Read the
+        <a id="guide-link" href="https://github.com/jenriquez90/Kakachu-2/blob/main/CONTRIBUTING.md"
+          >map guide</a
+        >.
+      </p>
+    </footer>
+
+    <script type="module" src="/src/editor/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,61 @@
+# Checks community map pull requests. Runs with NO secrets and a read-only
+# token (fork PRs never get secrets). The checker script and the public keys
+# come from the BASE commit; the PR's files are only read as data via git.
+name: Map check
+
+# Runs on every PR (no paths filter) so it can be a required check; PRs that
+# don't touch levels/community/*.json pass immediately.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  level-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the base commit (trusted code)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # The very first PR (the one that adds this checker) targets a base that
+      # doesn't have it yet: pass with a notice instead of failing.
+      - name: Is the map checker in the base branch?
+        id: base
+        run: |
+          if [ -f scripts/check-level-pr.ts ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The base branch has no map checker yet (bootstrap PR); skipping the map check."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Fetch the PR head (data only)
+        if: steps.base.outputs.ready == 'true'
+        run: git fetch --no-tags origin "+refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/pr/head"
+      - uses: actions/setup-node@v7
+        if: steps.base.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+        if: steps.base.outputs.ready == 'true'
+      - name: Check the map
+        if: steps.base.outputs.ready == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          OUT_DIR: level-pr-result
+        run: npx tsx scripts/check-level-pr.ts
+      - name: Upload the result for the comment bot
+        if: always() && steps.base.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: level-pr-result
+          path: level-pr-result/result.json
+          retention-days: 7

@@ -1,0 +1,9 @@
+{
+  // Node-side code: build scripts, CI checks, tests, tool configs.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["scripts", "tests", "e2e", "src/core", "*.config.ts"]
+}

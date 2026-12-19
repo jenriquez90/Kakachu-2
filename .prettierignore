@@ -1,0 +1,10 @@
+dist
+public/levels
+public/schema
+# Map files use formatLevelJson's layout (npm run levels:format), which tests/levels.test.ts
+# enforces; prettier would collapse a one-item entities array and fail map PRs.
+levels/**/*.json
+package-lock.json
+.wrangler
+playwright-report
+test-results

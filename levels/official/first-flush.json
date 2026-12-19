@@ -1,0 +1,33 @@
+{
+  "$schema": "../../public/schema/level.schema.json",
+  "schemaVersion": 1,
+  "id": "first-flush",
+  "name": "First Flush",
+  "author": "jenriquez90",
+  "description": "A gentle warm-up: a few papers, a couple of plungers and one chili.",
+  "theme": {
+    "sky": "#add8e6"
+  },
+  "mode": "course",
+  "length": 9000,
+  "speed": {
+    "start": 180,
+    "max": 240,
+    "rampPerSec": 2
+  },
+  "entities": [
+    { "type": "plunger", "x": 900, "arc": "low" },
+    { "type": "paper", "x": 1600 },
+    { "type": "paper", "x": 2310 },
+    { "type": "paper", "x": 2990 },
+    { "type": "plunger", "x": 3600, "arc": "low" },
+    { "type": "paper", "x": 4310 },
+    { "type": "paper", "x": 4850 },
+    { "type": "paper", "x": 5480 },
+    { "type": "chili", "x": 6130 },
+    { "type": "paper", "x": 6330 },
+    { "type": "paper", "x": 6960 },
+    { "type": "plunger", "x": 7480, "arc": "low" },
+    { "type": "paper", "x": 8150 }
+  ]
+}

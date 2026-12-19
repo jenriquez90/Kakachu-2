@@ -1,0 +1,19 @@
+# Signals that a pull request review was submitted. It has no permissions and
+# does nothing itself (fork PRs only get a read-only token here). The
+# "Map auto-merge" workflow reacts to it, re-checks everything through the API
+# and does the merge.
+name: Map approved
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  signal:
+    if: github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "A pull request was approved; Map auto-merge takes it from here."

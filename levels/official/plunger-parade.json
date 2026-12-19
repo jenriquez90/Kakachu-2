@@ -1,0 +1,51 @@
+{
+  "$schema": "../../public/schema/level.schema.json",
+  "schemaVersion": 1,
+  "id": "plunger-parade",
+  "name": "Plunger Parade",
+  "author": "jenriquez90",
+  "description": "The plungers are hopping today. Watch their arcs and time your jumps.",
+  "theme": {
+    "sky": "#f6c992"
+  },
+  "mode": "course",
+  "length": 15000,
+  "speed": {
+    "start": 210,
+    "max": 330,
+    "rampPerSec": 4
+  },
+  "entities": [
+    { "type": "plunger", "x": 900, "arc": "low" },
+    { "type": "plunger", "x": 1410, "arc": "low" },
+    { "type": "paper", "x": 1940 },
+    { "type": "paper", "x": 2440 },
+    { "type": "plunger", "x": 2890, "arc": "low" },
+    { "type": "plunger", "x": 3410, "arc": "low" },
+    { "type": "plunger", "x": 3800, "arc": "low" },
+    { "type": "chili", "x": 4270 },
+    { "type": "plunger", "x": 4470, "arc": "low" },
+    { "type": "paper", "x": 4940 },
+    { "type": "plunger", "x": 5400, "arc": "low" },
+    { "type": "plunger", "x": 5780, "arc": "high" },
+    { "type": "plunger", "x": 6280, "arc": "low" },
+    { "type": "plunger", "x": 6680, "arc": "high" },
+    { "type": "plunger", "x": 7160, "arc": "high" },
+    { "type": "plunger", "x": 7610, "arc": "high" },
+    { "type": "chili", "x": 8160 },
+    { "type": "paper", "x": 8360 },
+    { "type": "plunger", "x": 8780, "arc": "high" },
+    { "type": "plunger", "x": 9310, "arc": "high" },
+    { "type": "plunger", "x": 9760, "arc": "low" },
+    { "type": "plunger", "x": 10280, "arc": "high" },
+    { "type": "plunger", "x": 10710, "arc": "low" },
+    { "type": "plunger", "x": 11240, "arc": "low" },
+    { "type": "paper", "x": 11690 },
+    { "type": "chili", "x": 12200 },
+    { "type": "plunger", "x": 12400, "arc": "low" },
+    { "type": "paper", "x": 12810 },
+    { "type": "plunger", "x": 13350, "arc": "low" },
+    { "type": "plunger", "x": 13840, "arc": "low" },
+    { "type": "plunger", "x": 14360, "arc": "low" }
+  ]
+}

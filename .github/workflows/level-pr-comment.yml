@@ -1,0 +1,75 @@
+# Posts the map check result on the PR. Triggered by workflow_run so it can
+# have a write token, but it NEVER checks out or runs PR code: it only reads
+# result.json (treated as untrusted data) from the check's artifact.
+name: Map check comment
+
+on:
+  workflow_run:
+    workflows: ['Map check']
+    types: [completed]
+
+permissions:
+  pull-requests: write
+  actions: read
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: level-pr-result
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/github-script@v9
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        with:
+          script: |
+            const fs = require('fs');
+            const raw = JSON.parse(fs.readFileSync('result.json', 'utf8'));
+            if (raw.noMap === true) return; // not a map PR: nothing to say
+            // Untrusted input: keep only expected fields and strip markdown/HTML.
+            const clean = (v, max = 200) =>
+              String(v ?? '').replace(/[`<>\[\]()*_|#!\\@]/g, '').replace(/\s+/g, ' ').slice(0, max);
+            const pr = Number(raw.pr);
+            if (!Number.isInteger(pr) || pr <= 0) throw new Error('bad PR number in artifact');
+            // Make sure the artifact belongs to this run's PR. workflow_run.pull_requests is
+            // empty for fork PRs, and a PR can change the "Map check" workflow it runs, so
+            // also require that PR's current head to be the commit this run checked.
+            const runPrs = (context.payload.workflow_run.pull_requests || []).map((p) => p.number);
+            if (runPrs.length && !runPrs.includes(pr)) throw new Error('artifact PR does not match the run');
+            const { data: pull } = await github.rest.pulls.get({ ...context.repo, pull_number: pr });
+            if (pull.head.sha !== context.payload.workflow_run.head_sha) {
+              core.info(`PR #${pr} head is not the commit this run checked; not commenting.`);
+              return;
+            }
+
+            const checks = Array.isArray(raw.checks) ? raw.checks.slice(0, 10) : [];
+            const ok = raw.ok === true && checks.length > 0 && checks.every((c) => c.ok === true);
+            const lines = checks.map((c) => `- ${c.ok === true ? '✅' : '❌'} **${clean(c.name, 40)}**: ${clean(c.detail, 300)}`);
+            const map = raw.map && typeof raw.map === 'object' ? raw.map : null;
+            const site = (process.env.SITE_URL || '').replace(/\/+$/, '');
+            const body = [
+              '<!-- kakachu-map-check -->',
+              ok ? '### ✅ Map check passed' : '### ❌ Map check failed',
+              map
+                ? `**${clean(map.name, 40)}** by @${clean(map.author, 39)}: ${Number(map.entities) || 0} items, ${Number(map.length) || 0} px, about ${Number(map.seconds) || 0} s.`
+                : '',
+              '',
+              ...lines,
+              '',
+              site ? `▶️ **[Play this map before reviewing](${site}/?review=${pr})** (loads it straight from this PR)` : '',
+              '',
+              ok
+                ? 'A maintainer will play it. Once they approve, it is merged and published automatically.'
+                : 'Fix the problems above in the [map editor](' + (site || '') + '/editor.html) and submit again; edits made by hand break the signature.',
+            ].join('\n');
+
+            const { owner, repo } = context.repo;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr, per_page: 100 });
+            const mine = comments.find((c) => c.user.type === 'Bot' && c.body.includes('<!-- kakachu-map-check -->'));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number: pr, body });
