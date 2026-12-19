@@ -1,4 +1,4 @@
-# Kakachu
+# Kakachu Remastered
 
 ## Jump and evade, with maps made by the community
 
@@ -64,27 +64,6 @@ Other scripts: `npm run levels` (validate maps, build the manifest),
 `npm run sprites` regenerates them from the original art (needs `npx playwright install chromium`).
 To use hand-drawn frames, edit the PNGs directly, keeping each sheet's size and frame order.
 
-## Maintainer setup (one time)
-
-1. **Cloudflare** (free plan): create an Account API token from the "Edit Cloudflare Workers"
-   template. Add repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-   The first deploy gives a `*.workers.dev` URL: set it as repository variable `SITE_URL`.
-2. **Turnstile:** create a widget for that hostname. Set repository variable
-   `TURNSTILE_SITE_KEY` (public), then `npx wrangler secret put TURNSTILE_SECRET`.
-3. **Signing key:** run `npm run keys:generate`, commit `keys/<id>.pub.jwk`, run
-   `npx wrangler secret put SUBMISSION_SIGNING_KEY < <id>.private.jwk`, then delete the private file.
-4. **Auto-merge on approval:** create a fine-grained personal access token for this repository only,
-   with **Contents: Read and write** and **Pull requests: Read and write**, and save it as the
-   repository secret `MERGE_TOKEN`. When a maintainer approves a map PR whose checks pass,
-   "Map auto-merge" merges it with this token. The merge is a push to `main`, and only a push to
-   `main` deploys. Merges made with the workflow's own token wouldn't trigger the deploy, hence
-   the separate token. Without `MERGE_TOKEN`, a maintainer clicks Merge instead.
-5. **Branch ruleset on `main`:** require a pull request with 1 approval, Code Owner review and
-   "Dismiss stale approvals when new commits are pushed"; require the `check` and `level-pr`
-   status checks; block force pushes.
-6. **Custom domain (optional):** set repository variable `CLOUDFLARE_ZONE_ID` and give the API token
-   **Zone > Cache Purge > Purge**; each deploy then also purges the zone's CDN cache.
-7. **Actions:** keep "Require approval for first-time contributors" on (the default).
 
 ## License
 
