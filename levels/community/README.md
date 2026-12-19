@@ -2,7 +2,7 @@
 
 Maps made by players with the [map editor](../../editor.html). Each file here
 was submitted through a pull request, checked automatically and approved by a
-maintainer, then published to the site.
+maintainer. Approval merges it automatically, and the merge deploys it to the site.
 
 Rules checked by CI ([`scripts/check-level-pr.ts`](../../scripts/check-level-pr.ts)):
 

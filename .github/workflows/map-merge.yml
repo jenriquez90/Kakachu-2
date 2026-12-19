@@ -1,0 +1,48 @@
+# Merges a community map PR once a maintainer has approved it and its checks
+# have passed. The merge is a push to main, which runs Deploy (deploys only
+# ever happen on push to main). It merges with the MERGE_TOKEN secret because
+# pushes made with the workflow's own token don't trigger workflows. Runs on the default branch's code only
+# (workflow_run never checks out the PR) and re-verifies every condition via
+# the API: see .github/scripts/merge-approved-map.cjs.
+#
+# It listens to the approval AND to both checks, so it merges as soon as the
+# last of them is done, whatever the order.
+name: Map auto-merge
+
+on:
+  workflow_run:
+    workflows: ['Map approved', 'Map check', 'CI']
+    types: [completed]
+
+# The workflow token only reads and comments; MERGE_TOKEN does the merge.
+permissions:
+  contents: read
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: map-auto-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' ||
+      github.event.workflow_run.event == 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the merge script (default branch, trusted)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Merge if approved and green
+        uses: actions/github-script@v9
+        env:
+          MERGE_TOKEN: ${{ secrets.MERGE_TOKEN }}
+        with:
+          script: |
+            const run = require('./.github/scripts/merge-approved-map.cjs');
+            const token = process.env.MERGE_TOKEN;
+            await run({ github, merger: token ? getOctokit(token) : null, context, core });

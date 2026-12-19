@@ -64,7 +64,7 @@ jobs:
               site ? `▶️ **[Play this map before reviewing](${site}/?review=${pr})** (loads it straight from this PR)` : '',
               '',
               ok
-                ? 'A maintainer will play it and merge. Once merged, it is live within about a minute.'
+                ? 'A maintainer will play it. Once they approve, it is merged and published automatically.'
                 : 'Fix the problems above in the [map editor](' + (site || '') + '/editor.html) and submit again; edits made by hand break the signature.',
             ].join('\n');
 

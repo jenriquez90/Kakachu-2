@@ -1,15 +1,21 @@
-# Deploys the site + Worker to Cloudflare on every push to main (e.g. when a
-# map PR is merged). A Cloudflare deploy creates a new version, so the new map
-# list is served right away: no cache purge needed. The smoke check proves it.
+# Rebuilds and deploys the site + Worker to Cloudflare. Only a push to main
+# deploys: a maintainer merging, or "Map auto-merge" merging an approved map.
+#
+# Caching: a deploy publishes a new version. HTML and /levels/index.json are
+# always revalidated and every other build file has a content hash in its
+# name, so the new map list is served on the very next request. With a custom
+# domain, set the CLOUDFLARE_ZONE_ID variable to also purge the zone's CDN
+# cache (the token then needs Zone > Cache Purge > Purge). The smoke check
+# then proves the live site serves this build's maps.
 name: Deploy
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
   group: deploy-production
@@ -21,7 +27,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: production
-      url: ${{ vars.SITE_URL }}
+      url: ${{ steps.site.outputs.url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -36,11 +42,64 @@ jobs:
           VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: npm run build
       - name: Deploy to Cloudflare
+        id: deploy
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+      - name: Site address
+        id: site
+        env:
+          CONFIGURED: ${{ vars.SITE_URL }}
+          DEPLOYED: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          url="${CONFIGURED:-$DEPLOYED}"
+          url="${url%/}"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Site: ${url:-(unknown)}"
+      - name: Purge the CDN cache (custom domain only)
+        if: vars.CLOUDFLARE_ZONE_ID != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: |
+          curl --fail-with-body -sS -X POST \
+            "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}'
       - name: Smoke check the live site
-        if: vars.SITE_URL != ''
-        run: npm run smoke -- "${{ vars.SITE_URL }}"
+        env:
+          SITE: ${{ steps.site.outputs.url }}
+        run: |
+          if [ -z "$SITE" ]; then
+            echo "::warning::No site URL (set the SITE_URL variable); skipping the smoke check."
+            exit 0
+          fi
+          npm run smoke -- "$SITE"
+      - name: Tell the map PR it's live
+        if: steps.site.outputs.url != ''
+        uses: actions/github-script@v9
+        env:
+          SITE: ${{ steps.site.outputs.url }}
+        with:
+          script: |
+            const repo = context.repo;
+            // The merged PR this push came from (by hand or by Map auto-merge).
+            const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit({ ...repo, commit_sha: context.sha });
+            const prs = data.filter((p) => p.merged_at).map((p) => p.number);
+            for (const number of prs) {
+              const files = await github.paginate(github.rest.pulls.listFiles, { ...repo, pull_number: number, per_page: 100 });
+              const ids = files
+                .filter((f) => f.status !== 'removed')
+                .map((f) => /^levels\/community\/([a-z0-9-]+)\.json$/.exec(f.filename)?.[1])
+                .filter(Boolean);
+              if (ids.length === 0) continue;
+              const links = ids.map((id) => `- ▶️ ${process.env.SITE}/?level=${id}`).join('\n');
+              await github.rest.issues.createComment({
+                ...repo,
+                issue_number: number,
+                body: `🎉 Live now! Play it here:\n${links}`,
+              });
+            }

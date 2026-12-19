@@ -23,8 +23,9 @@ original game, and its full commit history is kept in this repository.
 
 ```
 editor ─► captcha (Turnstile) ─► Worker /api/submission ─► signed map ─► GitHub PR
-PR ─► "Map check" (schema · solver · signature · author) ─► maintainer review ─► merge
-merge ─► Deploy: build (hashed map files + manifest) ─► Cloudflare ─► live, no cache purge needed
+PR ─► "Map check" (schema · solver · signature · author) ─► maintainer approves
+approve ─► "Map auto-merge" re-checks everything ─► merges (a push to main)
+push to main ─► Deploy: test, build (hashed map files + manifest) ─► Cloudflare ─► smoke check ─► "live" comment on the PR
 ```
 
 - **Engine:** TypeScript, a deterministic 60 Hz simulation (`src/core`) and a Canvas 2D renderer (`src/game`).
@@ -72,9 +73,18 @@ To use hand-drawn frames, edit the PNGs directly, keeping each sheet's size and 
    `TURNSTILE_SITE_KEY` (public), then `npx wrangler secret put TURNSTILE_SECRET`.
 3. **Signing key:** run `npm run keys:generate`, commit `keys/<id>.pub.jwk`, run
    `npx wrangler secret put SUBMISSION_SIGNING_KEY < <id>.private.jwk`, then delete the private file.
-4. **Branch ruleset on `main`:** require a pull request with 1 approval and Code Owner review,
-   require the `check` and `level-pr` status checks, and block force pushes.
-5. **Actions:** keep "Require approval for first-time contributors" on (the default).
+4. **Auto-merge on approval:** create a fine-grained personal access token for this repository only,
+   with **Contents: Read and write** and **Pull requests: Read and write**, and save it as the
+   repository secret `MERGE_TOKEN`. When a maintainer approves a map PR whose checks pass,
+   "Map auto-merge" merges it with this token. The merge is a push to `main`, and only a push to
+   `main` deploys. Merges made with the workflow's own token wouldn't trigger the deploy, hence
+   the separate token. Without `MERGE_TOKEN`, a maintainer clicks Merge instead.
+5. **Branch ruleset on `main`:** require a pull request with 1 approval, Code Owner review and
+   "Dismiss stale approvals when new commits are pushed"; require the `check` and `level-pr`
+   status checks; block force pushes.
+6. **Custom domain (optional):** set repository variable `CLOUDFLARE_ZONE_ID` and give the API token
+   **Zone > Cache Purge > Purge**; each deploy then also purges the zone's CDN cache.
+7. **Actions:** keep "Require approval for first-time contributors" on (the default).
 
 ## License
 

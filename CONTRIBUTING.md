@@ -16,8 +16,9 @@
 7. GitHub opens with your map file filled in (or ready to paste). Click
    **Commit changes… / Propose changes**, then **Create pull request**. Don't edit the file,
    or its signature will no longer match.
-8. A bot comments with the check results and a **Play this map** link. A maintainer plays it,
-   and once it's merged it's live on the site within about a minute.
+8. A bot comments with the check results and a **Play this map** link. A maintainer plays it.
+   Once they approve it, it's merged and published automatically, and the bot comments again
+   with a link when it's live, usually within a few minutes.
 
 ### Rules for maps
 

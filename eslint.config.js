@@ -31,6 +31,12 @@ export default tseslint.config(
     },
   },
   {
+    // CommonJS scripts run by actions/github-script.
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     files: ['scripts/**', 'tests/**', 'e2e/**', '*.config.*'],
     languageOptions: { globals: { ...globals.node } },
   },
